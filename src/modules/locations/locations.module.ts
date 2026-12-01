@@ -3,6 +3,7 @@ import type { AppModule, Db } from "../../shared";
 import { LocationsRepository } from "./locations.repository";
 import { LocationsController } from "./locations.controller";
 import { createLocationsApi, LocationsApi } from "./locations.api";
+import { MODULE_PREFIXES } from "../../shared/api/endpoints";
 
 type Deps = {
   db: Db;
@@ -14,7 +15,7 @@ export function createLocationsModule({ db }: Deps): AppModule & { api: Location
 
   return {
     name: "locations",
-    prefix: "/api/location",
+    prefix: MODULE_PREFIXES.locations,
     api: createLocationsApi(repository),
     routes: async (fastify: FastifyInstance) => {
       fastify.get("/cities", { handler: controller.getCities });

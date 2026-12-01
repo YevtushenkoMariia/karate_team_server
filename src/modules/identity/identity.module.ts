@@ -5,6 +5,7 @@ import { AuthService } from "./auth.service";
 import { AuthController } from "./auth.controller";
 import { LoginBody, RegisterBody } from "./auth.schemas";
 import { createIdentityApi, IdentityApi } from "./identity.api";
+import { MODULE_PREFIXES } from "../../shared/api/endpoints";
 
 type Deps = {
   db: Db;
@@ -23,7 +24,7 @@ export function createIdentityModule(deps: Deps): AppModule & { api: IdentityApi
 
   return {
     name: "identity",
-    prefix: "/api/auth",
+    prefix: MODULE_PREFIXES.identity,
     api: createIdentityApi(users),
     routes: async (fastify: FastifyInstance) => {
       fastify.post("/register", {

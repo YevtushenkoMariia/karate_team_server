@@ -26,7 +26,7 @@ describe("HTTP integration via app.inject()", () => {
     const server = await app;
     const registration = await server.inject({
       method: "POST",
-      url: "/api/auth/register",
+      url: "/api/v1/auth/register",
       remoteAddress: "192.0.2.1",
       payload: {
         role: "SPORTSMAN",
@@ -47,7 +47,7 @@ describe("HTTP integration via app.inject()", () => {
 
     const login = await server.inject({
       method: "POST",
-      url: "/api/auth/login",
+      url: "/api/v1/auth/login",
       payload: { email: "integration@example.com", password: "password123" },
     });
     expect(login.statusCode).toBe(200);
@@ -55,13 +55,13 @@ describe("HTTP integration via app.inject()", () => {
 
     const unauthorized = await server.inject({
       method: "GET",
-      url: "/api/user/profile",
+      url: "/api/v1/user/profile",
     });
     expect(unauthorized.statusCode).toBe(401);
 
     const profile = await server.inject({
       method: "GET",
-      url: `/api/user/profile?userId=${existingMemberId}`,
+      url: `/api/v1/user/profile?userId=${existingMemberId}`,
       headers: { authorization: `Bearer ${loggedIn.token}` },
     });
     expect(profile.statusCode).toBe(200);
@@ -69,7 +69,7 @@ describe("HTTP integration via app.inject()", () => {
 
     const otherProfile = await server.inject({
       method: "GET",
-      url: `/api/user/profile/${existingMemberId}`,
+      url: `/api/v1/user/profile/${existingMemberId}`,
       headers: { authorization: `Bearer ${loggedIn.token}` },
     });
     expect(otherProfile.statusCode).toBe(403);
@@ -80,7 +80,7 @@ describe("HTTP integration via app.inject()", () => {
     const register = async (role: string, email: string) => {
       const response = await server.inject({
         method: "POST",
-        url: "/api/auth/register",
+        url: "/api/v1/auth/register",
         remoteAddress: "192.0.2.2",
         payload: {
           role,
@@ -101,11 +101,11 @@ describe("HTTP integration via app.inject()", () => {
     const coachHeaders = { authorization: `Bearer ${coach.token}` };
     const athleteHeaders = { authorization: `Bearer ${athlete.token}` };
     const adminHeaders = { authorization: `Bearer ${admin.token}` };
-    const groupUrl = `/api/${coach.user.id}/groups`;
+    const groupUrl = `/api/v1/${coach.user.id}/groups`;
 
     const forbiddenCreate = await server.inject({
       method: "POST",
-      url: `/api/${athlete.user.id}/groups`,
+      url: `/api/v1/${athlete.user.id}/groups`,
       headers: athleteHeaders,
       payload: { name: "Not allowed" },
     });
@@ -129,7 +129,7 @@ describe("HTTP integration via app.inject()", () => {
 
     const join = await server.inject({
       method: "POST",
-      url: `/api/${athlete.user.id}/groups/join`,
+      url: `/api/v1/${athlete.user.id}/groups/join`,
       headers: athleteHeaders,
       payload: { groupCode: group.code.toLowerCase() },
     });
@@ -161,7 +161,7 @@ describe("HTTP integration via app.inject()", () => {
 
     const rejoin = await server.inject({
       method: "POST",
-      url: `/api/${athlete.user.id}/groups/join`,
+      url: `/api/v1/${athlete.user.id}/groups/join`,
       headers: athleteHeaders,
       payload: { groupCode: group.code },
     });
@@ -169,7 +169,7 @@ describe("HTTP integration via app.inject()", () => {
 
     const leave = await server.inject({
       method: "DELETE",
-      url: `/api/${athlete.user.id}/groups/${group.id}/members/${athlete.user.id}`,
+      url: `/api/v1/${athlete.user.id}/groups/${group.id}/members/${athlete.user.id}`,
       headers: athleteHeaders,
     });
     expect(leave.statusCode).toBe(204);
@@ -194,7 +194,7 @@ describe("HTTP integration via app.inject()", () => {
     const loginAttempt = () =>
       server.inject({
         method: "POST",
-        url: "/api/auth/login",
+        url: "/api/v1/auth/login",
         remoteAddress: "192.0.2.3",
         payload: {
           email: "missing@example.com",
@@ -218,7 +218,7 @@ describe("HTTP integration via app.inject()", () => {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const response = await server.inject({
         method: "POST",
-        url: "/api/auth/register",
+        url: "/api/v1/auth/register",
         remoteAddress: "192.0.2.4",
         payload: registrationPayload(`ratelimit-${attempt}@example.com`),
       });
@@ -227,7 +227,7 @@ describe("HTTP integration via app.inject()", () => {
 
     const blockedRegistration = await server.inject({
       method: "POST",
-      url: "/api/auth/register",
+      url: "/api/v1/auth/register",
       remoteAddress: "192.0.2.4",
       payload: registrationPayload("ratelimit-blocked@example.com"),
     });

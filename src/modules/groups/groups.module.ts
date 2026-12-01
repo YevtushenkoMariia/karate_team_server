@@ -15,6 +15,7 @@ import {
   UpdateGroupBody,
   UserParams,
 } from "./groups.schemas";
+import { MODULE_PREFIXES } from "../../shared/api/endpoints";
 
 type Deps = {
   db: Db;
@@ -27,7 +28,7 @@ export function createGroupsModule(deps: Deps): AppModule {
 
   return {
     name: "groups",
-    prefix: "/api/:userId/groups",
+    prefix: MODULE_PREFIXES.groups,
     routes: async (fastify: FastifyInstance) => {
       const onRequest = [
         fastify.authenticate,

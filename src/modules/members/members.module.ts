@@ -18,6 +18,7 @@ import {
 } from "./profile.service";
 import { ProfileController } from "./profile.controller";
 import { MemberProfileParams, UpdateProfileBody } from "./profile.schemas";
+import { MODULE_PREFIXES } from "../../shared/api/endpoints";
 
 type Deps = {
   db: Db;
@@ -63,7 +64,7 @@ export function createMembersModule(deps: Deps): AppModule {
 
   return {
     name: "members",
-    prefix: "/api/user",
+    prefix: MODULE_PREFIXES.members,
     routes: async (fastify: FastifyInstance) => {
       const anyRole = authorize(
         role_type.ADMIN,
