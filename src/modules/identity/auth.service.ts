@@ -1,9 +1,11 @@
 import bcrypt from "bcryptjs";
 import * as jwt from "jsonwebtoken";
+import { user_status_type } from "../../../generated/prisma/client";
 import {
   BadRequestError,
   ConflictError,
   EventBus,
+  ForbiddenError,
   JwtUser,
   logger,
   UnauthorizedError,
@@ -75,6 +77,15 @@ export class AuthService {
     // does not reveal which emails are registered.
     if (!user || !isPasswordValid) {
       throw new UnauthorizedError("Invalid email or password");
+    }
+
+    // Заблокований акаунт не входить, навіть із правильним паролем.
+    // Статус VERIFYING і поле email_verified логін не блокують:
+    // верифікації email у застосунку поки немає, тому новий користувач
+    // створюється вже активним (міграція user_status_default_active),
+    // а ці поля лишаються під майбутній потік верифікації.
+    if (user.status === user_status_type.BLOCKED) {
+      throw new ForbiddenError("Account is blocked");
     }
 
     logger.info({ userId: user.id }, "User logged in successfully");

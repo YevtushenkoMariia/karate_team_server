@@ -12,7 +12,13 @@ import type {
   AuthUserStore,
   CreateUserData,
 } from "../src/modules/identity/identity.types";
-import { BadRequestError, EventBus, logger, UnauthorizedError } from "../src/shared";
+import {
+  BadRequestError,
+  EventBus,
+  ForbiddenError,
+  logger,
+  UnauthorizedError,
+} from "../src/shared";
 
 const secret = "unit-test-secret";
 const registration: RegisterBody = {
@@ -26,6 +32,11 @@ const registration: RegisterBody = {
 
 function createService() {
   let savedUser: Awaited<ReturnType<AuthUserStore["findByEmail"]>> = null;
+  const setStatus = (status: user_status_type) => {
+    if (savedUser) {
+      savedUser = { ...savedUser, status };
+    }
+  };
   let createdPassword: string | undefined;
   const create = vi.fn(async (data: CreateUserData) => {
     createdPassword = data.password;
@@ -52,7 +63,14 @@ function createService() {
     expiresIn: "1h",
   });
 
-  return { service, store, events, create, getCreatedPassword: () => createdPassword };
+  return {
+    service,
+    store,
+    events,
+    create,
+    setStatus,
+    getCreatedPassword: () => createdPassword,
+  };
 }
 
 describe("AuthService", () => {
@@ -102,5 +120,30 @@ describe("AuthService", () => {
     await expect(
       service.login({ email: registration.email, password: registration.password }),
     ).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it("lets a user with the default status log in", async () => {
+    const { service } = createService();
+    await service.register(registration);
+
+    const result = await service.login({
+      email: registration.email,
+      password: registration.password,
+    });
+
+    expect(result.token).toBeTypeOf("string");
+  });
+
+  it("refuses to log in a blocked account", async () => {
+    const { service, setStatus } = createService();
+    await service.register(registration);
+    setStatus(user_status_type.BLOCKED);
+
+    await expect(
+      service.login({
+        email: registration.email,
+        password: registration.password,
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
   });
 });

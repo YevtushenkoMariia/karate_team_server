@@ -225,7 +225,7 @@ model users {
   role                  role_type               @default(SPORTSMAN)
   phone_number          String?                 @db.VarChar(20)
   birth_date            DateTime?               @db.Date
-  status                user_status_type        @default(VERIFYING)
+  status                user_status_type        @default(ACTIVE)
   created_at            DateTime                @default(now()) @db.Timestamp(6)
   updated_at            DateTime                @default(now()) @db.Timestamp(6)
   email_verified        Boolean                 @default(false)
