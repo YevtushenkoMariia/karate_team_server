@@ -45,20 +45,18 @@ export type AuthUserStore = {
   create(data: CreateUserData): Promise<UserRecord>;
 };
 
-export type PublicUser = Omit<UserRecord, "password">;
+/** Користувач у відповіді auth: лише те, що потрібно клієнту. */
+export type AuthUserDto = Pick<
+  UserRecord,
+  "id" | "name" | "surname" | "email" | "role"
+>;
 
-export type RegisterResult = {
-  success: true;
-  message: "User registered successfully";
-  code: 201;
-  user: PublicUser;
-  token: string;
-};
-
-export type LoginResult = {
-  success: true;
-  message: "User logged in successfully";
-  code: 200;
-  user: PublicUser;
+/**
+ * Єдиний формат відповіді auth. Полів success і code більше немає:
+ * успіх позначає HTTP-статус, а помилки приходять у форматі
+ * error-handler (statusCode, error, message), як і в решти ендпоінтів.
+ */
+export type AuthResult = {
+  user: AuthUserDto;
   token: string;
 };

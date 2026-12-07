@@ -9,13 +9,23 @@ import {
   UnauthorizedError,
 } from "../../shared";
 import type {
+  AuthResult,
+  AuthUserDto,
   AuthUserStore,
-  LoginResult,
-  RegisterResult,
   UserRecord,
 } from "./identity.types";
 import { UserRegistered } from "./identity.events";
 import { LoginBody, RegisterBody } from "./auth.schemas";
+
+function toAuthUser(user: UserRecord): AuthUserDto {
+  return {
+    id: user.id,
+    name: user.name,
+    surname: user.surname,
+    email: user.email,
+    role: user.role,
+  };
+}
 
 type TokenOptions = {
   secret: string;
@@ -29,7 +39,7 @@ export class AuthService {
     private readonly tokenOptions: TokenOptions,
   ) {}
 
-  async register(data: RegisterBody): Promise<RegisterResult> {
+  async register(data: RegisterBody): Promise<AuthResult> {
     if (data.password !== data.confirmPassword) {
       throw new BadRequestError("Passwords do not match");
     }
@@ -52,18 +62,11 @@ export class AuthService {
     });
 
     logger.info({ userId: user.id }, "User registered successfully");
-    const { password: _, ...userWithoutPassword } = user;
 
-    return {
-      success: true,
-      message: "User registered successfully",
-      code: 201,
-      user: userWithoutPassword,
-      token: this.signToken(user),
-    };
+    return { user: toAuthUser(user), token: this.signToken(user) };
   }
 
-  async login(data: LoginBody): Promise<LoginResult> {
+  async login(data: LoginBody): Promise<AuthResult> {
     const user = await this.users.findByEmail(data.email);
     const isPasswordValid =
       user !== null && (await bcrypt.compare(data.password, user.password));
@@ -75,15 +78,8 @@ export class AuthService {
     }
 
     logger.info({ userId: user.id }, "User logged in successfully");
-    const { password: _, ...userWithoutPassword } = user;
 
-    return {
-      success: true,
-      message: "User logged in successfully",
-      code: 200,
-      user: userWithoutPassword,
-      token: this.signToken(user),
-    };
+    return { user: toAuthUser(user), token: this.signToken(user) };
   }
 
   private signToken(user: Pick<UserRecord, "id" | "email" | "role">): string {

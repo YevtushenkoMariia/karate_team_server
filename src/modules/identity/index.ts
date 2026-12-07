@@ -7,10 +7,9 @@ export type {
   UpdateUserData,
 } from "./identity.api";
 export type {
+  AuthResult,
+  AuthUserDto,
   AuthUserStore,
   CreateUserData,
-  LoginResult,
-  PublicUser,
-  RegisterResult,
   UserRecord,
 } from "./identity.types";
