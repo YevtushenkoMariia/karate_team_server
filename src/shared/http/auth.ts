@@ -16,7 +16,11 @@ declare module "fastify" {
   }
 
   interface FastifyRequest {
-    user: JwtUser;
+    /**
+     * Заповнюється лише хуком authenticate, тому на публічних роутах
+     * його немає. У захищених обробниках беріть через requireUser().
+     */
+    user?: JwtUser;
   }
 }
 
@@ -43,6 +47,18 @@ async function authPlugin(
   });
 }
 
+/**
+ * Користувач захищеного роуту. Якщо роут забули провести через
+ * fastify.authenticate, це 401, а не падіння на undefined.
+ */
+export function requireUser(request: FastifyRequest): JwtUser {
+  if (!request.user) {
+    throw new UnauthorizedError();
+  }
+
+  return request.user;
+}
+
 export function authorize(...roles: role_type[]) {
   return async (request: FastifyRequest) => {
     if (!request.user) {
@@ -59,12 +75,10 @@ export function authorize(...roles: role_type[]) {
 // caller's own id (admins may act on behalf of anyone).
 export function requireSelf(paramName: string) {
   return async (request: FastifyRequest) => {
+    const user = requireUser(request);
     const params = request.params as Record<string, string | undefined>;
 
-    if (
-      request.user.role !== role_type.ADMIN &&
-      params[paramName] !== request.user.id
-    ) {
+    if (user.role !== role_type.ADMIN && params[paramName] !== user.id) {
       throw new ForbiddenError("You can only access your own resources");
     }
   };

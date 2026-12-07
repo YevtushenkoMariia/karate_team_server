@@ -1,4 +1,5 @@
 import { FastifyReply, FastifyRequest } from "fastify";
+import { requireUser } from "../../shared";
 import { GroupsService } from "./groups.service";
 import {
   GetGroupQuery,
@@ -56,15 +57,11 @@ export class GroupsController {
     request: FastifyRequest<{ Body: CreateGroupBody }>,
     reply: FastifyReply,
   ) => {
+    const user = requireUser(request);
+
     return reply
       .status(201)
-      .send(
-        await this.service.createGroup(
-          request.user.id,
-          request.user.role,
-          request.body,
-        ),
-      );
+      .send(await this.service.createGroup(user.id, user.role, request.body));
   };
 
   updateGroup = async (
@@ -74,10 +71,12 @@ export class GroupsController {
     }>,
     reply: FastifyReply,
   ) => {
+    const user = requireUser(request);
+
     return reply.send(
       await this.service.updateGroup(
-        request.user.id,
-        request.user.role,
+        user.id,
+        user.role,
         request.params.groupId,
         request.body,
       ),
@@ -88,11 +87,9 @@ export class GroupsController {
     request: FastifyRequest<{ Params: GroupParams }>,
     reply: FastifyReply,
   ) => {
-    await this.service.deleteGroup(
-      request.user.id,
-      request.user.role,
-      request.params.groupId,
-    );
+    const user = requireUser(request);
+
+    await this.service.deleteGroup(user.id, user.role, request.params.groupId);
     return reply.status(204).send();
   };
 
@@ -100,9 +97,11 @@ export class GroupsController {
     request: FastifyRequest<{ Params: MemberParams }>,
     reply: FastifyReply,
   ) => {
+    const user = requireUser(request);
+
     await this.service.removeMember(
-      request.user.id,
-      request.user.role,
+      user.id,
+      user.role,
       request.params.groupId,
       request.params.memberId,
     );
