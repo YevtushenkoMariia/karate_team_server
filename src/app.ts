@@ -28,25 +28,30 @@ export async function buildApp(
   // тому LOG_LEVEL і pino-pretty діють і на логи запитів.
   const app = Fastify({ loggerInstance: logger });
 
-  await app.register(swagger, {
-    openapi: {
-      info: {
-        title: "Karate Team API",
-        description: "API для управління спортсменами, тренерами та командами",
-        version: "1.0.0",
-      },
-      servers: [{ url: `http://localhost:${config.port}`, description: "Local server" }],
-      components: {
-        securitySchemes: {
-          bearerAuth: {
-            type: "http",
-            scheme: "bearer",
-            bearerFormat: "JWT",
+  // Документація — лише поза production: на проді /docs відкривав
+  // схему API всім охочим. Адреса сервера береться з env, а не хардкодиться.
+  if (!config.isProduction) {
+    await app.register(swagger, {
+      openapi: {
+        info: {
+          title: "Karate Team API",
+          description:
+            "API для управління спортсменами, тренерами та командами",
+          version: "1.0.0",
+        },
+        servers: [{ url: config.publicUrl, description: config.nodeEnv }],
+        components: {
+          securitySchemes: {
+            bearerAuth: {
+              type: "http",
+              scheme: "bearer",
+              bearerFormat: "JWT",
+            },
           },
         },
       },
-    },
-  });
+    });
+  }
 
   await app.register(cors, {
     origin: config.corsOrigin,
@@ -56,13 +61,15 @@ export async function buildApp(
 
   await app.register(rateLimit, { global: false });
 
-  await app.register(swaggerUi, {
-    routePrefix: "/docs",
-    uiConfig: {
-      docExpansion: "list",
-      deepLinking: false,
-    },
-  });
+  if (!config.isProduction) {
+    await app.register(swaggerUi, {
+      routePrefix: "/docs",
+      uiConfig: {
+        docExpansion: "list",
+        deepLinking: false,
+      },
+    });
+  }
 
   // Health-check для оркестратора: 200 лише якщо БД відповідає.
   app.get(

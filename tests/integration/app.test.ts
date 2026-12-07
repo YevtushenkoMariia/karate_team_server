@@ -5,10 +5,13 @@ import { createTestDb, existingMemberId } from "../helpers/test-db";
 
 const config: AppConfig = {
   port: 4000,
+  nodeEnv: "test",
+  isProduction: false,
   databaseUrl: "postgresql://unused:unused@localhost/test",
   jwtSecret: "integration-test-secret",
   jwtExpiresIn: "1h",
   corsOrigin: "http://localhost:3000",
+  publicUrl: "http://localhost:4000",
 };
 
 describe("HTTP integration via app.inject()", () => {
