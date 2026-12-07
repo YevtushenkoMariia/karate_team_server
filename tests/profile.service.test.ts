@@ -41,6 +41,7 @@ function createService() {
     withTransaction: () => identity,
     findUserById: async () => user,
     findUsersByIds: async () => [],
+    findUserIdByEmail: async () => null,
     updateUser: async (_userId, data) => {
       userUpdates.push(data);
     },

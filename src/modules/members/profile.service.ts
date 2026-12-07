@@ -1,6 +1,7 @@
 import { role_type } from "../../../generated/prisma/client";
 import {
   BadRequestError,
+  ConflictError,
   ForbiddenError,
   JwtUser,
   NotFoundError,
@@ -140,6 +141,15 @@ export class ProfileService {
       const karateLevel = toKarateLevel(body.karate_level);
       const sportsmanStatus = toSportsmanStatus(body.status);
       const birthDate = parseBirthDate(body.birth_date);
+
+      // Зрозуміле повідомлення замість загального 409 від unique-індексу.
+      if (body.email && body.email !== user.email) {
+        const ownerId = await identity.findUserIdByEmail(body.email);
+
+        if (ownerId && ownerId !== user.id) {
+          throw new ConflictError("This email is already used by another account");
+        }
+      }
 
       const currentProfile = await this.findCurrentMemberProfile(
         user.id,

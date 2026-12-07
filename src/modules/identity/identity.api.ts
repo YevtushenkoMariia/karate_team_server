@@ -11,6 +11,8 @@ export interface IdentityApi {
   findUserById(id: string): Promise<UserSummary | null>;
   /** Returns users in the same order as `ids`; unknown ids are skipped. */
   findUsersByIds(ids: string[]): Promise<UserSummary[]>;
+  /** Id власника цього email, якщо такий користувач є. */
+  findUserIdByEmail(email: string): Promise<string | null>;
   updateUser(id: string, data: UpdateUserData): Promise<void>;
 }
 
@@ -31,6 +33,11 @@ export function createIdentityApi(users: UsersRepository): IdentityApi {
       return ids
         .map((id) => byId.get(id))
         .filter((user): user is UserSummary => user !== undefined);
+    },
+
+    async findUserIdByEmail(email) {
+      const user = await users.findIdByEmail(email);
+      return user?.id ?? null;
     },
 
     updateUser: (id, data) => users.update(id, data),

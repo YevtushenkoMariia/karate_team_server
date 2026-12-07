@@ -39,6 +39,7 @@ function createService(
       return users.get(id) ?? null;
     },
     findUsersByIds: async () => [],
+    findUserIdByEmail: async () => null,
     updateUser: async () => {},
   };
   const locations: LocationsApi = {
