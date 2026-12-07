@@ -3,6 +3,7 @@ import { Type } from "@sinclair/typebox";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import cors from "@fastify/cors";
+import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import type { AppConfig } from "./config";
 import {
@@ -52,6 +53,12 @@ export async function buildApp(
       },
     });
   }
+
+  // Security-заголовки (CSP, nosniff, frameguard тощо).
+  // contentSecurityPolicy вимикаємо лише там, де працює Swagger UI.
+  await app.register(helmet, {
+    contentSecurityPolicy: config.isProduction ? undefined : false,
+  });
 
   await app.register(cors, {
     origin: config.corsOrigin,

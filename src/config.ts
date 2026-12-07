@@ -22,16 +22,23 @@ function required(name: string): string {
 // instead of on the first request.
 export function loadConfig(): AppConfig {
   const nodeEnv = process.env.NODE_ENV ?? "development";
+  const isProduction = nodeEnv === "production";
   const port = Number(process.env.PORT ?? 4000);
+
+  // Без цієї адреси CORS став би "*" разом із credentials: true,
+  // тому на проді вона обов'язкова.
+  const corsOrigin = isProduction
+    ? required("ORIGIN_FRONTEND_URL")
+    : process.env.ORIGIN_FRONTEND_URL;
 
   return {
     port,
     nodeEnv,
-    isProduction: nodeEnv === "production",
+    isProduction,
     databaseUrl: required("DATABASE_URL"),
     jwtSecret: required("JWT_SECRET"),
     jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "1d",
-    corsOrigin: process.env.ORIGIN_FRONTEND_URL,
+    corsOrigin,
     publicUrl: process.env.PUBLIC_API_URL ?? `http://localhost:${port}`,
   };
 }
