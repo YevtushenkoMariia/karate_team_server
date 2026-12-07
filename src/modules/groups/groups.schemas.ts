@@ -1,4 +1,5 @@
 import { Static, Type } from "@sinclair/typebox";
+import { RoleSchema } from "../../shared/api/schemas";
 
 export const UserParams = Type.Object({
   userId: Type.String({ format: "uuid" }),
@@ -10,11 +11,11 @@ export const GroupParams = Type.Object({
 });
 
 export const ListGroupsQuery = Type.Object({
-  role: Type.String(),
+  role: RoleSchema,
 });
 
 export const GetGroupQuery = Type.Object({
-  role: Type.Optional(Type.String()),
+  role: Type.Optional(RoleSchema),
 });
 
 export const JoinGroupBody = Type.Object({

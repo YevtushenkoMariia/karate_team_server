@@ -1,7 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/app";
 import type { AppConfig } from "../../src/config";
-import { createTestDb, existingMemberId } from "../helpers/test-db";
+import * as jwt from "jsonwebtoken";
+import {
+  createTestDb,
+  existingAdminId,
+  existingMemberId,
+} from "../helpers/test-db";
 
 const config: AppConfig = {
   port: 4000,
@@ -100,10 +105,14 @@ describe("HTTP integration via app.inject()", () => {
 
     const coach = await register("COACH", "groups-coach@example.com");
     const athlete = await register("SPORTSMAN", "groups-athlete@example.com");
-    const admin = await register("ADMIN", "groups-admin@example.com");
+    // Адміна не реєструють публічно — токен підписуємо для вже наявного.
+    const adminToken = jwt.sign(
+      { id: existingAdminId, email: "admin@example.com", role: "ADMIN" },
+      config.jwtSecret,
+    );
     const coachHeaders = { authorization: `Bearer ${coach.token}` };
     const athleteHeaders = { authorization: `Bearer ${athlete.token}` };
-    const adminHeaders = { authorization: `Bearer ${admin.token}` };
+    const adminHeaders = { authorization: `Bearer ${adminToken}` };
     const groupUrl = `/api/v1/${coach.user.id}/groups`;
 
     const forbiddenCreate = await server.inject({
@@ -211,7 +220,7 @@ describe("HTTP integration via app.inject()", () => {
     expect((await loginAttempt()).statusCode).toBe(429);
 
     const registrationPayload = (email: string) => ({
-      role: "ADMIN",
+      role: "SPORTSMAN",
       name: "Rate",
       surname: "Limited",
       email,

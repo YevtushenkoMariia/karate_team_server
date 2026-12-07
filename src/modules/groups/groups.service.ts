@@ -23,7 +23,10 @@ export class GroupsService {
     private readonly identity: IdentityApi,
   ) {}
 
-  async getUserGroups(userId: string, role: string): Promise<GroupListDto[]> {
+  async getUserGroups(
+    userId: string,
+    role: role_type,
+  ): Promise<GroupListDto[]> {
     await this.assertUser(userId, role);
 
     const groups = await this.groups.findGroupsOfUser(userId);
@@ -41,7 +44,7 @@ export class GroupsService {
   async getGroup(
     userId: string,
     groupId: string,
-    role?: string,
+    role?: role_type,
   ): Promise<GroupDetailsDto> {
     await this.assertUser(userId, role);
     return this.getGroupDetails(groupId);
@@ -97,7 +100,7 @@ export class GroupsService {
 
   async createGroup(
     userId: string,
-    role: string,
+    role: role_type,
     data: CreateGroupBody,
   ): Promise<GroupDetailsDto> {
     const author = await this.assertGroupManager(userId, role);
@@ -113,7 +116,7 @@ export class GroupsService {
 
   async updateGroup(
     userId: string,
-    role: string,
+    role: role_type,
     groupId: string,
     data: UpdateGroupBody,
   ): Promise<GroupDetailsDto> {
@@ -130,7 +133,7 @@ export class GroupsService {
 
   async deleteGroup(
     userId: string,
-    role: string,
+    role: role_type,
     groupId: string,
   ): Promise<void> {
     await this.assertGroupOwnerOrAdmin(userId, role, groupId);
@@ -139,7 +142,7 @@ export class GroupsService {
 
   async removeMember(
     actorId: string,
-    role: string,
+    role: role_type,
     groupId: string,
     memberId: string,
   ): Promise<void> {
@@ -177,7 +180,7 @@ export class GroupsService {
     return this.toGroup(group, authors);
   }
 
-  private async assertUser(userId: string, role?: string) {
+  private async assertUser(userId: string, role?: role_type) {
     const user = await this.identity.findUserById(userId);
     if (!user) {
       throw new NotFoundError("User not found");
@@ -190,7 +193,7 @@ export class GroupsService {
     return user;
   }
 
-  private async assertGroupManager(userId: string, role: string) {
+  private async assertGroupManager(userId: string, role: role_type) {
     const user = await this.assertUser(userId, role);
     if (user.role !== role_type.ADMIN && user.role !== role_type.COACH) {
       throw new ForbiddenError("Only coaches and admins can manage groups");
@@ -201,7 +204,7 @@ export class GroupsService {
 
   private async assertGroupOwnerOrAdmin(
     userId: string,
-    role: string,
+    role: role_type,
     groupId: string,
   ) {
     const user = await this.assertGroupManager(userId, role);

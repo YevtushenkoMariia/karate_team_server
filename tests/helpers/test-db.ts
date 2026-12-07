@@ -25,9 +25,25 @@ type TestGroup = {
 };
 
 const existingMemberId = "00000000-0000-4000-8000-000000000002";
+/** Адмін у сховищі: через публічну реєстрацію його вже не створити. */
+const existingAdminId = "00000000-0000-4000-8000-000000000001";
 
 export function createTestDb(): Db {
   const usersById = new Map<string, TestUser>([
+    [
+      existingAdminId,
+      {
+        id: existingAdminId,
+        name: "Root",
+        surname: "Admin",
+        email: "admin@example.com",
+        password: "unused",
+        role: role_type.ADMIN,
+        gender: null,
+        phone_number: null,
+        birth_date: null,
+      },
+    ],
     [
       existingMemberId,
       {
@@ -253,4 +269,4 @@ export function createTestDb(): Db {
   return db;
 }
 
-export { existingMemberId };
+export { existingAdminId, existingMemberId };
