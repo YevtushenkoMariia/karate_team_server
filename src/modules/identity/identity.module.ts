@@ -1,4 +1,3 @@
-import { FastifyInstance } from "fastify";
 import type { AppModule, Db, EventBus } from "../../shared";
 import { UsersRepository } from "./users.repository";
 import { AuthService } from "./auth.service";
@@ -26,7 +25,7 @@ export function createIdentityModule(deps: Deps): AppModule & { api: IdentityApi
     name: "identity",
     prefix: MODULE_PREFIXES.identity,
     api: createIdentityApi(users),
-    routes: async (fastify: FastifyInstance) => {
+    routes: async (fastify) => {
       fastify.post("/register", {
         schema: { body: RegisterBody },
         config: {

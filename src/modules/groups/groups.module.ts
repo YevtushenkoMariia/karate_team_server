@@ -1,4 +1,3 @@
-import { FastifyInstance } from "fastify";
 import { role_type } from "../../../generated/prisma/client";
 import { authorize, requireSelf, type AppModule, type Db } from "../../shared";
 import type { IdentityApi } from "../identity";
@@ -29,7 +28,7 @@ export function createGroupsModule(deps: Deps): AppModule {
   return {
     name: "groups",
     prefix: MODULE_PREFIXES.groups,
-    routes: async (fastify: FastifyInstance) => {
+    routes: async (fastify) => {
       const onRequest = [
         fastify.authenticate,
         authorize(role_type.ADMIN, role_type.COACH, role_type.SPORTSMAN),

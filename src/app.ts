@@ -1,5 +1,6 @@
 import Fastify from "fastify";
 import { Type } from "@sinclair/typebox";
+import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import cors from "@fastify/cors";
@@ -27,7 +28,9 @@ export async function buildApp(
 ) {
   // Один логер на застосунок: Fastify пише через той самий pino-інстанс,
   // тому LOG_LEVEL і pino-pretty діють і на логи запитів.
-  const app = Fastify({ loggerInstance: logger });
+  const app = Fastify({
+    loggerInstance: logger,
+  }).withTypeProvider<TypeBoxTypeProvider>();
 
   // Документація — лише поза production: на проді /docs відкривав
   // схему API всім охочим. Адреса сервера береться з env, а не хардкодиться.

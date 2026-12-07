@@ -1,4 +1,3 @@
-import { FastifyInstance } from "fastify";
 import { role_type } from "../../../generated/prisma/client";
 import {
   authorize,
@@ -65,7 +64,7 @@ export function createMembersModule(deps: Deps): AppModule {
   return {
     name: "members",
     prefix: MODULE_PREFIXES.members,
-    routes: async (fastify: FastifyInstance) => {
+    routes: async (fastify) => {
       const anyRole = authorize(
         role_type.ADMIN,
         role_type.COACH,
