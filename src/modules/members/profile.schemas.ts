@@ -5,8 +5,10 @@ import {
   sportsman_role_type,
 } from "../../../generated/prisma/client";
 
+import { PlaceSchema, UuidSchema } from "../../shared/api/schemas";
+
 export const MemberProfileParams = Type.Object({
-  userId: Type.String({ format: "uuid" }),
+  userId: UuidSchema,
 });
 
 /**
@@ -38,5 +40,61 @@ export const UpdateProfileBody = Type.Object({
   status: Type.Optional(Type.Enum(sportsman_role_type)),
 });
 
+/**
+ * Схема відповіді профілю. Варіанти описані плоскими об'єктами
+ * (без allOf), щоб fast-json-stringify міг вибрати потрібний
+ * за дискримінатором role і відсікти зайві поля.
+ */
+const identityProperties = {
+  id: UuidSchema,
+  name: Type.String(),
+  surname: Type.String(),
+  email: Type.String(),
+  gender: Type.Union([Type.Enum(gender_type), Type.Null()]),
+  phone_number: Type.Union([Type.String(), Type.Null()]),
+  birth_date: Type.Union([Type.String({ format: "date-time" }), Type.Null()]),
+};
+
+const memberProperties = {
+  karate_level: Type.Union([Type.Enum(karate_level_type), Type.Null()]),
+  city: Type.Union([PlaceSchema, Type.Null()]),
+  club: Type.Union([PlaceSchema, Type.Null()]),
+};
+
+const AdminProfileResponse = Type.Object({
+  ...identityProperties,
+  role: Type.Literal("ADMIN"),
+});
+
+const CoachProfileResponse = Type.Object({
+  ...identityProperties,
+  ...memberProperties,
+  role: Type.Literal("COACH"),
+  position: Type.Union([Type.String(), Type.Null()]),
+  specialization: Type.Union([Type.String(), Type.Null()]),
+});
+
+const SportsmanProfileResponse = Type.Object({
+  ...identityProperties,
+  ...memberProperties,
+  role: Type.Literal("SPORTSMAN"),
+  status: Type.Union([Type.Enum(sportsman_role_type), Type.Null()]),
+  coach: Type.Union([
+    Type.Object({
+      id: UuidSchema,
+      name: Type.String(),
+      surname: Type.String(),
+    }),
+    Type.Null(),
+  ]),
+});
+
+export const MemberProfileResponse = Type.Union([
+  AdminProfileResponse,
+  CoachProfileResponse,
+  SportsmanProfileResponse,
+]);
+
+export type MemberProfileResponse = Static<typeof MemberProfileResponse>;
 export type MemberProfileParams = Static<typeof MemberProfileParams>;
 export type UpdateProfileBody = Static<typeof UpdateProfileBody>;

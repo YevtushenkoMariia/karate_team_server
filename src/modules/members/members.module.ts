@@ -16,8 +16,13 @@ import {
   type ProfileUnitOfWork,
 } from "./profile.service";
 import { ProfileController } from "./profile.controller";
-import { MemberProfileParams, UpdateProfileBody } from "./profile.schemas";
+import {
+  MemberProfileParams,
+  MemberProfileResponse,
+  UpdateProfileBody,
+} from "./profile.schemas";
 import { MODULE_PREFIXES } from "../../shared/api/endpoints";
+import { ERROR_RESPONSES } from "../../shared/api/schemas";
 
 type Deps = {
   db: Db;
@@ -74,6 +79,7 @@ export function createMembersModule(deps: Deps): AppModule {
       fastify.get("/profile", {
         schema: {
           security: [{ bearerAuth: [] }],
+          response: { 200: MemberProfileResponse, ...ERROR_RESPONSES },
         },
         onRequest: [fastify.authenticate, anyRole],
         handler: controller.getProfile,
@@ -83,6 +89,7 @@ export function createMembersModule(deps: Deps): AppModule {
         schema: {
           params: MemberProfileParams,
           security: [{ bearerAuth: [] }],
+          response: { 200: MemberProfileResponse, ...ERROR_RESPONSES },
         },
         onRequest: [fastify.authenticate, anyRole],
         handler: controller.getMemberProfile,
@@ -92,6 +99,7 @@ export function createMembersModule(deps: Deps): AppModule {
         schema: {
           body: UpdateProfileBody,
           security: [{ bearerAuth: [] }],
+          response: { 200: MemberProfileResponse, ...ERROR_RESPONSES },
         },
         onRequest: [fastify.authenticate, anyRole],
         handler: controller.updateProfile,

@@ -2,9 +2,10 @@ import type { AppModule, Db, EventBus } from "../../shared";
 import { UsersRepository } from "./users.repository";
 import { AuthService } from "./auth.service";
 import { AuthController } from "./auth.controller";
-import { LoginBody, RegisterBody } from "./auth.schemas";
+import { AuthResponse, LoginBody, RegisterBody } from "./auth.schemas";
 import { createIdentityApi, IdentityApi } from "./identity.api";
 import { MODULE_PREFIXES } from "../../shared/api/endpoints";
+import { ERROR_RESPONSES } from "../../shared/api/schemas";
 
 type Deps = {
   db: Db;
@@ -27,7 +28,10 @@ export function createIdentityModule(deps: Deps): AppModule & { api: IdentityApi
     api: createIdentityApi(users),
     routes: async (fastify) => {
       fastify.post("/register", {
-        schema: { body: RegisterBody },
+        schema: {
+          body: RegisterBody,
+          response: { 201: AuthResponse, ...ERROR_RESPONSES },
+        },
         config: {
           rateLimit: { max: 3, timeWindow: "1 hour" },
         },
@@ -35,7 +39,10 @@ export function createIdentityModule(deps: Deps): AppModule & { api: IdentityApi
       });
 
       fastify.post("/login", {
-        schema: { body: LoginBody },
+        schema: {
+          body: LoginBody,
+          response: { 200: AuthResponse, ...ERROR_RESPONSES },
+        },
         config: {
           rateLimit: { max: 5, timeWindow: "15 minutes" },
         },

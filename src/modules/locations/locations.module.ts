@@ -3,6 +3,8 @@ import { LocationsRepository } from "./locations.repository";
 import { LocationsController } from "./locations.controller";
 import { createLocationsApi, LocationsApi } from "./locations.api";
 import { MODULE_PREFIXES } from "../../shared/api/endpoints";
+import { ERROR_RESPONSES } from "../../shared/api/schemas";
+import { PlacesResponse } from "./locations.schemas";
 
 type Deps = {
   db: Db;
@@ -17,8 +19,12 @@ export function createLocationsModule({ db }: Deps): AppModule & { api: Location
     prefix: MODULE_PREFIXES.locations,
     api: createLocationsApi(repository),
     routes: async (fastify) => {
-      fastify.get("/cities", { handler: controller.getCities });
-      fastify.get("/clubs", { handler: controller.getClubs });
+      const schema = {
+        response: { 200: PlacesResponse, ...ERROR_RESPONSES },
+      };
+
+      fastify.get("/cities", { schema, handler: controller.getCities });
+      fastify.get("/clubs", { schema, handler: controller.getClubs });
     },
   };
 }
