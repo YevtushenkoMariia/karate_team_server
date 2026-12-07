@@ -13,7 +13,7 @@ model achievements {
   place            Int?
   competition_type competition_type?
   created_at       DateTime?         @default(now()) @db.Timestamp(6)
-  updated_at       DateTime?         @default(now()) @db.Timestamp(6)
+  updated_at       DateTime?         @default(now()) @db.Timestamp(6) @updatedAt
   id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id          String?           @db.Uuid
   championship_id  String?           @db.Uuid
@@ -72,7 +72,7 @@ model coaches {
   position        String?            @db.VarChar(100)
   specialization  String?            @db.VarChar(100)
   created_at      DateTime?          @default(now()) @db.Timestamp(6)
-  updated_at      DateTime?          @default(now()) @db.Timestamp(6)
+  updated_at      DateTime?          @default(now()) @db.Timestamp(6) @updatedAt
   user_id         String             @id @db.Uuid
   city_id         String?            @db.Uuid
   club_id         String?            @db.Uuid
@@ -96,7 +96,7 @@ model groups {
   description          String?
   code                 String                 @unique @db.VarChar(20)
   created_at           DateTime?              @default(now()) @db.Timestamp(6)
-  updated_at           DateTime?              @default(now()) @db.Timestamp(6)
+  updated_at           DateTime?              @default(now()) @db.Timestamp(6) @updatedAt
   id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   author_id            String?                @db.Uuid
   users                users?                 @relation(fields: [author_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -113,7 +113,7 @@ model health_reports {
   emotional_state_grade   Int?
   emotional_state_comment String?
   created_at              DateTime? @default(now()) @db.Timestamp(6)
-  updated_at              DateTime? @default(now()) @db.Timestamp(6)
+  updated_at              DateTime? @default(now()) @db.Timestamp(6) @updatedAt
   id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id                 String?   @db.Uuid
   users                   users?    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -123,7 +123,7 @@ model sportsmen {
   karate_level    karate_level_type?
   status          sportsman_role_type? @default(JUST_TRAIN)
   created_at      DateTime?            @default(now()) @db.Timestamp(6)
-  updated_at      DateTime?            @default(now()) @db.Timestamp(6)
+  updated_at      DateTime?            @default(now()) @db.Timestamp(6) @updatedAt
   user_id         String               @id @db.Uuid
   city_id         String?              @db.Uuid
   club_id         String?              @db.Uuid
@@ -170,7 +170,7 @@ model training_plans {
   name                 String                 @db.VarChar(100)
   description          String?
   created_at           DateTime?              @default(now()) @db.Timestamp(6)
-  updated_at           DateTime?              @default(now()) @db.Timestamp(6)
+  updated_at           DateTime?              @default(now()) @db.Timestamp(6) @updatedAt
   id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   author_id            String?                @db.Uuid
   training_plan_groups training_plan_groups[]
@@ -184,7 +184,7 @@ model training_task_reports {
   video_url      String?           @db.VarChar(255)
   comment        String?
   created_at     DateTime?         @default(now()) @db.Timestamp(6)
-  updated_at     DateTime?         @default(now()) @db.Timestamp(6)
+  updated_at     DateTime?         @default(now()) @db.Timestamp(6) @updatedAt
   id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   task_id        String?           @db.Uuid
   author_id      String?           @db.Uuid
@@ -206,7 +206,7 @@ model training_tasks {
   video_url             String?                 @db.VarChar(255)
   comment               String?
   created_at            DateTime?               @default(now()) @db.Timestamp(6)
-  updated_at            DateTime?               @default(now()) @db.Timestamp(6)
+  updated_at            DateTime?               @default(now()) @db.Timestamp(6) @updatedAt
   id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   plan_id               String?                 @db.Uuid
   category_id           String?                 @db.Uuid
@@ -227,7 +227,7 @@ model users {
   birth_date            DateTime?               @db.Date
   status                user_status_type        @default(ACTIVE)
   created_at            DateTime                @default(now()) @db.Timestamp(6)
-  updated_at            DateTime                @default(now()) @db.Timestamp(6)
+  updated_at            DateTime                @default(now()) @db.Timestamp(6) @updatedAt
   email_verified        Boolean                 @default(false)
   id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   achievements          achievements[]
@@ -243,7 +243,7 @@ model users {
 
 model users_groups {
   created_at DateTime? @default(now()) @db.Timestamp(6)
-  updated_at DateTime? @default(now()) @db.Timestamp(6)
+  updated_at DateTime? @default(now()) @db.Timestamp(6) @updatedAt
   user_id    String    @db.Uuid
   group_id   String    @db.Uuid
   groups     groups    @relation(fields: [group_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
