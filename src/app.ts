@@ -23,7 +23,9 @@ export async function buildApp(
   config: AppConfig,
   db: Db = createDb(config.databaseUrl),
 ) {
-  const app = Fastify({ logger: true });
+  // Один логер на застосунок: Fastify пише через той самий pino-інстанс,
+  // тому LOG_LEVEL і pino-pretty діють і на логи запитів.
+  const app = Fastify({ loggerInstance: logger });
 
   await app.register(swagger, {
     openapi: {
