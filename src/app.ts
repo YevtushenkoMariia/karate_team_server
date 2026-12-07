@@ -1,4 +1,5 @@
 import Fastify from "fastify";
+import { Type } from "@sinclair/typebox";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import cors from "@fastify/cors";
@@ -62,6 +63,37 @@ export async function buildApp(
       deepLinking: false,
     },
   });
+
+  // Health-check для оркестратора: 200 лише якщо БД відповідає.
+  app.get(
+    "/health",
+    {
+      schema: {
+        description: "Перевірка стану сервера та підключення до БД",
+        response: {
+          200: Type.Object({
+            status: Type.Literal("ok"),
+            database: Type.Literal("up"),
+          }),
+          503: Type.Object({
+            status: Type.Literal("error"),
+            database: Type.Literal("down"),
+          }),
+        },
+      },
+    },
+    async (_request, reply) => {
+      try {
+        await db.$queryRaw`SELECT 1`;
+        return reply.send({ status: "ok", database: "up" } as const);
+      } catch (error) {
+        app.log.error({ err: error }, "Health check failed");
+        return reply
+          .status(503)
+          .send({ status: "error", database: "down" } as const);
+      }
+    },
+  );
 
   await app.register(authPlugin, { jwtSecret: config.jwtSecret });
   app.setErrorHandler(errorHandler);
