@@ -1,7 +1,11 @@
 import type { AppModule, Db } from "../../shared";
 import { LocationsRepository } from "./locations.repository";
 import { LocationsController } from "./locations.controller";
-import { createLocationsApi, LocationsApi } from "./locations.api";
+import {
+  createLocationsApi,
+  withPlaceCache,
+  LocationsApi,
+} from "./locations.api";
 import { MODULE_PREFIXES } from "../../shared/api/endpoints";
 import { ERROR_RESPONSES, PaginationQuery } from "../../shared/api/schemas";
 import { PlacesResponse } from "./locations.schemas";
@@ -9,6 +13,9 @@ import { PlacesResponse } from "./locations.schemas";
 type Deps = {
   db: Db;
 };
+
+/** Довідники читаються часто й майже не змінюються. */
+const PLACE_CACHE = { ttlMs: 5 * 60_000, maxSize: 500 };
 
 export function createLocationsModule({
   db,
@@ -19,7 +26,7 @@ export function createLocationsModule({
   return {
     name: "locations",
     prefix: MODULE_PREFIXES.locations,
-    api: createLocationsApi(repository),
+    api: withPlaceCache(createLocationsApi(repository), PLACE_CACHE),
     routes: async (fastify) => {
       const schema = {
         querystring: PaginationQuery,

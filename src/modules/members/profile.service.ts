@@ -308,17 +308,19 @@ export class ProfileService {
       const sportsman = await unitOfWork.sportsmen.findByUserId(user.id);
       const coachIds =
         sportsman?.coach_sportsman.map((link) => link.coach_id) ?? [];
-      const coaches = await unitOfWork.identity.findUsersByIds(coachIds);
+
+      // Тренери й довідники не залежать одне від одного — беремо разом,
+      // а не двома послідовними походами в базу.
+      const [coaches, places] = await Promise.all([
+        unitOfWork.identity.findUsersByIds(coachIds),
+        this.resolvePlaces(sportsman?.city_id, sportsman?.club_id, unitOfWork),
+      ]);
 
       return {
         ...base,
         role: "SPORTSMAN",
         karate_level: sportsman?.karate_level ?? null,
-        ...(await this.resolvePlaces(
-          sportsman?.city_id,
-          sportsman?.club_id,
-          unitOfWork,
-        )),
+        ...places,
         status: sportsman?.status ?? null,
         coaches: coaches.map((coach) => ({
           id: coach.id,
