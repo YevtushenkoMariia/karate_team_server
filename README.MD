@@ -59,16 +59,17 @@ npm run dev                     # http://localhost:4000
 
 ## Скрипти
 
-| Команда                    | Що робить                                  |
-| -------------------------- | ------------------------------------------ |
-| `npm run dev`              | Запуск із перезавантаженням (`tsx watch`)  |
-| `npm run build`            | `prisma generate` + компіляція в `dist/`   |
-| `npm start`                | Запуск собраного `dist/index.js`           |
-| `npm run typecheck`        | Перевірка типів (разом із тестами й сідом) |
-| `npm test`                 | Тести Vitest                               |
-| `npm run lint`             | oxlint                                     |
-| `npm run check:boundaries` | Перевірка меж модулів                      |
-| `npm run format`           | Prettier по репозиторію                    |
+| Команда                    | Що робить                                          |
+| -------------------------- | -------------------------------------------------- |
+| `npm run dev`              | Запуск із перезавантаженням (`tsx watch`)          |
+| `npm run build`            | `clean` + `prisma generate` + компіляція в `dist/` |
+| `npm run clean`            | Видалити `dist/`                                   |
+| `npm start`                | Запуск собраного `dist/index.js`                   |
+| `npm run typecheck`        | Перевірка типів (разом із тестами й сідом)         |
+| `npm test`                 | Тести Vitest                                       |
+| `npm run lint`             | oxlint                                             |
+| `npm run check:boundaries` | Перевірка меж модулів                              |
+| `npm run format`           | Prettier по репозиторію                            |
 
 ## Структура
 
