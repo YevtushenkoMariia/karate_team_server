@@ -11,6 +11,41 @@ export type AppConfig = {
   publicUrl: string;
 };
 
+/**
+ * jsonwebtoken приймає або число секунд, або рядок виду "15m" / "7d".
+ * Помилку в цьому значенні видно лише під час видачі токена, тому
+ * перевіряємо формат на старті.
+ */
+const JWT_EXPIRES_IN_PATTERN = /^\d+(\.\d+)?\s*(ms|s|m|h|d|w|y)?$/i;
+
+function jwtExpiresIn(): string {
+  const value = (process.env.JWT_EXPIRES_IN ?? "15m").trim();
+
+  if (!JWT_EXPIRES_IN_PATTERN.test(value)) {
+    throw new Error(
+      `Invalid JWT_EXPIRES_IN: "${value}". Expected seconds ("900") or a duration ("15m", "7d")`,
+    );
+  }
+
+  return value;
+}
+
+function positiveInteger(name: string, fallback: number): number {
+  const raw = process.env[name];
+
+  if (raw === undefined || raw.trim() === "") {
+    return fallback;
+  }
+
+  const value = Number(raw);
+
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new Error(`Invalid ${name}: "${raw}". Expected a positive integer`);
+  }
+
+  return value;
+}
+
 function required(name: string): string {
   const value = process.env[name];
   if (!value) {
@@ -24,7 +59,7 @@ function required(name: string): string {
 export function loadConfig(): AppConfig {
   const nodeEnv = process.env.NODE_ENV ?? "development";
   const isProduction = nodeEnv === "production";
-  const port = Number(process.env.PORT ?? 4000);
+  const port = positiveInteger("PORT", 4000);
 
   // Без цієї адреси CORS став би "*" разом із credentials: true,
   // тому на проді вона обов'язкова.
@@ -40,8 +75,8 @@ export function loadConfig(): AppConfig {
     jwtSecret: required("JWT_SECRET"),
     // Короткий access-токен: вікно для викраденого токена мале,
     // а безперервність сесії дає refresh-токен із БД.
-    jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "15m",
-    refreshTtlDays: Number(process.env.REFRESH_TOKEN_TTL_DAYS ?? 30),
+    jwtExpiresIn: jwtExpiresIn(),
+    refreshTtlDays: positiveInteger("REFRESH_TOKEN_TTL_DAYS", 30),
     corsOrigin,
     publicUrl: process.env.PUBLIC_API_URL ?? `http://localhost:${port}`,
   };
