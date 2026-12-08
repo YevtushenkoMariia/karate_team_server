@@ -2,7 +2,10 @@ import bcrypt from "bcryptjs";
 import * as jwt from "jsonwebtoken";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { role_type, user_status_type } from "../src/generated/prisma/client";
-import { AuthService } from "../src/modules/identity/auth.service";
+import {
+  AuthService,
+  type RegistrationRunner,
+} from "../src/modules/identity/auth.service";
 import { RegisterBody } from "../src/modules/identity/auth.schemas";
 import { UserRegistered } from "../src/modules/identity/identity.events";
 import type {
@@ -12,6 +15,7 @@ import type {
 } from "../src/modules/identity/identity.types";
 import {
   BadRequestError,
+  type DbClient,
   EventBus,
   ForbiddenError,
   logger,
@@ -89,11 +93,31 @@ function createService() {
   };
 
   const events = new EventBus(logger);
-  const service = new AuthService(store, refreshStore, events, {
-    secret,
-    expiresIn: "1h",
-    refreshTtlDays: 30,
-  });
+
+  // Псевдотранзакція: якщо операція впала, «відкочуємо» створеного
+  // користувача — так само, як це зробила б справжня транзакція.
+  const runRegistration: RegistrationRunner = async (operation) => {
+    const snapshot = savedUser;
+
+    try {
+      return await operation({ users: store, tx: {} as DbClient });
+    } catch (error) {
+      savedUser = snapshot;
+      throw error;
+    }
+  };
+
+  const service = new AuthService(
+    store,
+    refreshStore,
+    events,
+    {
+      secret,
+      expiresIn: "1h",
+      refreshTtlDays: 30,
+    },
+    runRegistration,
+  );
 
   return {
     service,
@@ -110,10 +134,26 @@ describe("AuthService", () => {
     vi.restoreAllMocks();
   });
 
+  it("не створює користувача, якщо обов'язковий підписник упав", async () => {
+    const { service, events, store } = createService();
+
+    events.subscribeInTransaction(UserRegistered, async () => {
+      throw new Error("profile creation failed");
+    });
+
+    await expect(service.register(registration)).rejects.toThrow(
+      "profile creation failed",
+    );
+
+    // Акаунт без профілю — гірше, ніж відсутній акаунт: транзакція
+    // відкотила і користувача.
+    await expect(store.findByEmail(registration.email)).resolves.toBeNull();
+  });
+
   it("registers a user with a hashed password and publishes the event", async () => {
     const { service, events, create, getCreatedPassword } = createService();
     const published: Array<{ userId: string; role: role_type }> = [];
-    events.subscribe(UserRegistered, (event) => {
+    events.subscribeInTransaction(UserRegistered, async (event) => {
       published.push(event);
     });
 

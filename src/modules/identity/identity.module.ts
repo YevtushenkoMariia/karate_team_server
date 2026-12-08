@@ -1,7 +1,12 @@
-import type { AppModule, Db, EventBus } from "../../shared";
+import {
+  runInTransaction,
+  type AppModule,
+  type Db,
+  type EventBus,
+} from "../../shared";
 import { RefreshTokensRepository } from "./refresh-tokens.repository";
 import { UsersRepository } from "./users.repository";
-import { AuthService } from "./auth.service";
+import { AuthService, type RegistrationRunner } from "./auth.service";
 import { AuthController } from "./auth.controller";
 import {
   AuthResponse,
@@ -29,11 +34,24 @@ export function createIdentityModule(
 ): AppModule & { api: IdentityApi } {
   const users = new UsersRepository(deps.db);
   const refreshTokens = new RefreshTokensRepository(deps.db);
-  const authService = new AuthService(users, refreshTokens, deps.events, {
-    secret: deps.jwtSecret,
-    expiresIn: deps.jwtExpiresIn,
-    refreshTtlDays: deps.refreshTtlDays,
-  });
+  // Реєстрація йде в транзакції: репозиторій користувачів перев'язується
+  // на tx, і та сама tx дістається підписникам UserRegistered.
+  const runRegistration: RegistrationRunner = (operation) =>
+    runInTransaction(deps.db, (tx) =>
+      operation({ users: new UsersRepository(tx), tx }),
+    );
+
+  const authService = new AuthService(
+    users,
+    refreshTokens,
+    deps.events,
+    {
+      secret: deps.jwtSecret,
+      expiresIn: deps.jwtExpiresIn,
+      refreshTtlDays: deps.refreshTtlDays,
+    },
+    runRegistration,
+  );
   const controller = new AuthController(authService);
 
   return {

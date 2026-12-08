@@ -60,14 +60,19 @@ export function createMembersModule(deps: Deps): AppModule {
   );
   const controller = new ProfileController(profileService);
 
-  // Every coach / sportsman account gets its member record right after sign-up.
-  deps.events.subscribe(UserRegistered, async ({ userId, role }) => {
-    if (role === role_type.COACH) {
-      await coaches.ensureExists(userId);
-    } else if (role === role_type.SPORTSMAN) {
-      await sportsmen.ensureExists(userId);
-    }
-  });
+  // Every coach / sportsman account gets its member record right after
+  // sign-up — у тій самій транзакції, що й сам користувач: акаунт без
+  // профілю зламав би всі наступні запити до /me/profile.
+  deps.events.subscribeInTransaction(
+    UserRegistered,
+    async ({ userId, role }, tx) => {
+      if (role === role_type.COACH) {
+        await new CoachesRepository(tx).ensureExists(userId);
+      } else if (role === role_type.SPORTSMAN) {
+        await new SportsmenRepository(tx).ensureExists(userId);
+      }
+    },
+  );
 
   return {
     name: "members",

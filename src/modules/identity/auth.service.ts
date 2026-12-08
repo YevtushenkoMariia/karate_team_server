@@ -4,6 +4,7 @@ import { user_status_type } from "../../generated/prisma/client";
 import {
   BadRequestError,
   ConflictError,
+  type DbClient,
   EventBus,
   ForbiddenError,
   JwtUser,
@@ -35,6 +36,20 @@ function toAuthUser(user: UserRecord): AuthUserDto {
   };
 }
 
+/**
+ * Реєстрація — одна транзакція: рядок користувача і реакції на
+ * UserRegistered (профіль спортсмена чи тренера) або зберігаються
+ * разом, або не зберігаються взагалі.
+ */
+export type RegistrationUnitOfWork = {
+  users: AuthUserStore;
+  tx: DbClient;
+};
+
+export type RegistrationRunner = <T>(
+  operation: (uow: RegistrationUnitOfWork) => Promise<T>,
+) => Promise<T>;
+
 type TokenOptions = {
   secret: string;
   /** Строк життя access-токена, напр. "15m". */
@@ -49,6 +64,7 @@ export class AuthService {
     private readonly refreshTokens: RefreshTokenStore,
     private readonly events: EventBus,
     private readonly tokenOptions: TokenOptions,
+    private readonly runRegistration: RegistrationRunner,
   ) {}
 
   async register(data: RegisterBody): Promise<AuthResult> {
@@ -60,17 +76,27 @@ export class AuthService {
       throw new ConflictError("User already exists");
     }
 
-    const user = await this.users.create({
-      name: data.name,
-      surname: data.surname,
-      email: data.email,
-      password: await bcrypt.hash(data.password, 12),
-      role: data.role,
-    });
+    const password = await bcrypt.hash(data.password, 12);
 
-    await this.events.publish(UserRegistered, {
-      userId: user.id,
-      role: user.role,
+    // Підписники UserRegistered працюють у цій же транзакції: якщо
+    // створення профілю впаде, користувач теж не збережеться — інакше
+    // в базі лишався акаунт, яким неможливо користуватися.
+    const user = await this.runRegistration(async ({ users, tx }) => {
+      const created = await users.create({
+        name: data.name,
+        surname: data.surname,
+        email: data.email,
+        password,
+        role: data.role,
+      });
+
+      await this.events.publishInTransaction(
+        UserRegistered,
+        { userId: created.id, role: created.role },
+        tx,
+      );
+
+      return created;
     });
 
     logger.info({ userId: user.id }, "User registered successfully");
