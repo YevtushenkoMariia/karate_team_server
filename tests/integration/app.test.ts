@@ -63,13 +63,14 @@ describe("HTTP integration via app.inject()", () => {
 
     const unauthorized = await server.inject({
       method: "GET",
-      url: "/api/v1/user/profile",
+      url: "/api/v1/me/profile",
     });
     expect(unauthorized.statusCode).toBe(401);
 
     const profile = await server.inject({
       method: "GET",
-      url: `/api/v1/user/profile?userId=${existingMemberId}`,
+      // userId у query сервер ігнорує: профіль визначається токеном.
+      url: `/api/v1/me/profile?userId=${existingMemberId}`,
       headers: { authorization: `Bearer ${loggedIn.token}` },
     });
     expect(profile.statusCode).toBe(200);
@@ -77,7 +78,7 @@ describe("HTTP integration via app.inject()", () => {
 
     const otherProfile = await server.inject({
       method: "GET",
-      url: `/api/v1/user/profile/${existingMemberId}`,
+      url: `/api/v1/members/${existingMemberId}/profile`,
       headers: { authorization: `Bearer ${loggedIn.token}` },
     });
     expect(otherProfile.statusCode).toBe(403);
@@ -113,11 +114,11 @@ describe("HTTP integration via app.inject()", () => {
     const coachHeaders = { authorization: `Bearer ${coach.token}` };
     const athleteHeaders = { authorization: `Bearer ${athlete.token}` };
     const adminHeaders = { authorization: `Bearer ${adminToken}` };
-    const groupUrl = `/api/v1/${coach.user.id}/groups`;
+    const groupUrl = "/api/v1/groups";
 
     const forbiddenCreate = await server.inject({
       method: "POST",
-      url: `/api/v1/${athlete.user.id}/groups`,
+      url: groupUrl,
       headers: athleteHeaders,
       payload: { name: "Not allowed" },
     });
@@ -141,7 +142,7 @@ describe("HTTP integration via app.inject()", () => {
 
     const join = await server.inject({
       method: "POST",
-      url: `/api/v1/${athlete.user.id}/groups/join`,
+      url: `${groupUrl}/join`,
       headers: athleteHeaders,
       payload: { groupCode: group.code.toLowerCase() },
     });
@@ -173,7 +174,7 @@ describe("HTTP integration via app.inject()", () => {
 
     const rejoin = await server.inject({
       method: "POST",
-      url: `/api/v1/${athlete.user.id}/groups/join`,
+      url: `${groupUrl}/join`,
       headers: athleteHeaders,
       payload: { groupCode: group.code },
     });
@@ -181,7 +182,7 @@ describe("HTTP integration via app.inject()", () => {
 
     const leave = await server.inject({
       method: "DELETE",
-      url: `/api/v1/${athlete.user.id}/groups/${group.id}/members/${athlete.user.id}`,
+      url: `${groupUrl}/${group.id}/members/${athlete.user.id}`,
       headers: athleteHeaders,
     });
     expect(leave.statusCode).toBe(204);

@@ -1,25 +1,24 @@
+import { Type } from "@sinclair/typebox";
+
 import { role_type } from "../../../generated/prisma/client";
-import { authorize, requireSelf, type AppModule, type Db } from "../../shared";
+import { authorize, type AppModule, type Db } from "../../shared";
+import { MODULE_PREFIXES } from "../../shared/api/endpoints";
+import { ERROR_RESPONSES } from "../../shared/api/schemas";
 import type { IdentityApi } from "../identity";
-import { GroupsRepository } from "./groups.repository";
-import { GroupsService } from "./groups.service";
+
 import { GroupsController } from "./groups.controller";
+import { GroupsRepository } from "./groups.repository";
 import {
   CreateGroupBody,
-  GetGroupQuery,
   GroupDetailsResponse,
   GroupListResponse,
   GroupMembersResponse,
   GroupParams,
   JoinGroupBody,
-  ListGroupsQuery,
   MemberParams,
   UpdateGroupBody,
-  UserParams,
 } from "./groups.schemas";
-import { MODULE_PREFIXES } from "../../shared/api/endpoints";
-import { ERROR_RESPONSES } from "../../shared/api/schemas";
-import { Type } from "@sinclair/typebox";
+import { GroupsService } from "./groups.service";
 
 type Deps = {
   db: Db;
@@ -37,18 +36,17 @@ export function createGroupsModule(deps: Deps): AppModule {
     name: "groups",
     prefix: MODULE_PREFIXES.groups,
     routes: async (fastify) => {
+      // requireSelf більше не потрібен: id користувача не приходить
+      // у шляху, його бере з токена контролер.
       const onRequest = [
         fastify.authenticate,
         authorize(role_type.ADMIN, role_type.COACH, role_type.SPORTSMAN),
-        requireSelf("userId"),
       ];
       const security = [{ bearerAuth: [] }];
       const noContent = { 204: Type.Null(), ...ERROR_RESPONSES };
 
       fastify.get("/", {
         schema: {
-          params: UserParams,
-          querystring: ListGroupsQuery,
           security,
           response: { 200: GroupListResponse, ...ERROR_RESPONSES },
         },
@@ -58,7 +56,6 @@ export function createGroupsModule(deps: Deps): AppModule {
 
       fastify.post("/", {
         schema: {
-          params: UserParams,
           body: CreateGroupBody,
           security,
           response: { 201: GroupDetailsResponse, ...ERROR_RESPONSES },
@@ -69,7 +66,6 @@ export function createGroupsModule(deps: Deps): AppModule {
 
       fastify.post("/join", {
         schema: {
-          params: UserParams,
           body: JoinGroupBody,
           security,
           response: { 200: GroupDetailsResponse, ...ERROR_RESPONSES },
@@ -81,7 +77,6 @@ export function createGroupsModule(deps: Deps): AppModule {
       fastify.get("/:groupId", {
         schema: {
           params: GroupParams,
-          querystring: GetGroupQuery,
           security,
           response: { 200: GroupDetailsResponse, ...ERROR_RESPONSES },
         },

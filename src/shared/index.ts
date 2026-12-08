@@ -10,12 +10,7 @@ export {
 } from "./errors";
 export { EventBus, defineEvent } from "./events";
 export type { DomainEvent } from "./events";
-export {
-  default as authPlugin,
-  authorize,
-  requireSelf,
-  requireUser,
-} from "./http/auth";
+export { default as authPlugin, authorize, requireUser } from "./http/auth";
 export type { JwtUser } from "./http/auth";
 export { errorHandler } from "./http/error-handler";
 export { logger } from "./logger";

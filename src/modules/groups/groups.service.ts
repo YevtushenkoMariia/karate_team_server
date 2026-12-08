@@ -23,11 +23,8 @@ export class GroupsService {
     private readonly identity: IdentityApi,
   ) {}
 
-  async getUserGroups(
-    userId: string,
-    role: role_type,
-  ): Promise<GroupListDto[]> {
-    await this.assertUser(userId, role);
+  async getUserGroups(userId: string): Promise<GroupListDto[]> {
+    await this.assertUser(userId);
 
     const groups = await this.groups.findGroupsOfUser(userId);
     const authors = await this.findAuthors(
@@ -43,12 +40,8 @@ export class GroupsService {
     }));
   }
 
-  async getGroup(
-    userId: string,
-    groupId: string,
-    role?: role_type,
-  ): Promise<GroupDetailsDto> {
-    await this.assertUser(userId, role);
+  async getGroup(userId: string, groupId: string): Promise<GroupDetailsDto> {
+    await this.assertUser(userId);
     return this.getGroupDetails(groupId);
   }
 
@@ -102,10 +95,9 @@ export class GroupsService {
 
   async createGroup(
     userId: string,
-    role: role_type,
     data: CreateGroupBody,
   ): Promise<GroupDetailsDto> {
-    const author = await this.assertGroupManager(userId, role);
+    const author = await this.assertGroupManager(userId);
     const code = await this.generateCode();
     const group = await this.groups.create({
       ...data,
@@ -118,7 +110,6 @@ export class GroupsService {
 
   async updateGroup(
     userId: string,
-    role: role_type,
     groupId: string,
     data: UpdateGroupBody,
   ): Promise<GroupDetailsDto> {
@@ -126,29 +117,24 @@ export class GroupsService {
       throw new BadRequestError("At least one group field must be provided");
     }
 
-    await this.assertGroupOwnerOrAdmin(userId, role, groupId);
+    await this.assertGroupOwnerOrAdmin(userId, groupId);
     const group = await this.groups.update(groupId, data);
     const authors = await this.findAuthors([group.author_id]);
 
     return this.toGroup(group, authors);
   }
 
-  async deleteGroup(
-    userId: string,
-    role: role_type,
-    groupId: string,
-  ): Promise<void> {
-    await this.assertGroupOwnerOrAdmin(userId, role, groupId);
+  async deleteGroup(userId: string, groupId: string): Promise<void> {
+    await this.assertGroupOwnerOrAdmin(userId, groupId);
     await this.groups.delete(groupId);
   }
 
   async removeMember(
     actorId: string,
-    role: role_type,
     groupId: string,
     memberId: string,
   ): Promise<void> {
-    const actor = await this.assertUser(actorId, role);
+    const actor = await this.assertUser(actorId);
     const group = await this.groups.findById(groupId);
     if (!group) {
       throw new NotFoundError("Group not found");
@@ -180,21 +166,18 @@ export class GroupsService {
     return this.toGroup(group, authors);
   }
 
-  private async assertUser(userId: string, role?: role_type) {
+  /** Роль беремо з БД, а не з запиту: вона і є джерелом правди. */
+  private async assertUser(userId: string) {
     const user = await this.identity.findUserById(userId);
     if (!user) {
       throw new NotFoundError("User not found");
     }
 
-    if (role && user.role !== role) {
-      throw new ForbiddenError("User role does not match");
-    }
-
     return user;
   }
 
-  private async assertGroupManager(userId: string, role: role_type) {
-    const user = await this.assertUser(userId, role);
+  private async assertGroupManager(userId: string) {
+    const user = await this.assertUser(userId);
     if (user.role !== role_type.ADMIN && user.role !== role_type.COACH) {
       throw new ForbiddenError("Only coaches and admins can manage groups");
     }
@@ -202,12 +185,8 @@ export class GroupsService {
     return user;
   }
 
-  private async assertGroupOwnerOrAdmin(
-    userId: string,
-    role: role_type,
-    groupId: string,
-  ) {
-    const user = await this.assertGroupManager(userId, role);
+  private async assertGroupOwnerOrAdmin(userId: string, groupId: string) {
+    const user = await this.assertGroupManager(userId);
     const group = await this.groups.findById(groupId);
     if (!group) {
       throw new NotFoundError("Group not found");

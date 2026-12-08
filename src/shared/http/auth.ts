@@ -71,17 +71,4 @@ export function authorize(...roles: role_type[]) {
   };
 }
 
-// Allows the request only when the user id in the route params is the
-// caller's own id (admins may act on behalf of anyone).
-export function requireSelf(paramName: string) {
-  return async (request: FastifyRequest) => {
-    const user = requireUser(request);
-    const params = request.params as Record<string, string | undefined>;
-
-    if (user.role !== role_type.ADMIN && params[paramName] !== user.id) {
-      throw new ForbiddenError("You can only access your own resources");
-    }
-  };
-}
-
 export default fp<AuthPluginOptions>(authPlugin);

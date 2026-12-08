@@ -1,53 +1,50 @@
 import { FastifyReply, FastifyRequest } from "fastify";
+
 import { requireUser } from "../../shared";
+
 import { GroupsService } from "./groups.service";
 import {
-  GetGroupQuery,
   CreateGroupBody,
   GroupParams,
   JoinGroupBody,
-  ListGroupsQuery,
   MemberParams,
   UpdateGroupBody,
-  UserParams,
 } from "./groups.schemas";
 
+/**
+ * Хто саме робить запит, контролер бере з токена: ні id, ні роль
+ * більше не приходять зі шляху чи query.
+ */
 export class GroupsController {
   constructor(private readonly service: GroupsService) {}
 
-  getUserGroups = async (
-    request: FastifyRequest<{
-      Params: UserParams;
-      Querystring: ListGroupsQuery;
-    }>,
-    reply: FastifyReply,
-  ) => {
-    const { userId } = request.params;
+  getUserGroups = async (request: FastifyRequest, reply: FastifyReply) => {
     return reply.send(
-      await this.service.getUserGroups(userId, request.query.role),
+      await this.service.getUserGroups(requireUser(request).id),
     );
   };
 
   getGroup = async (
-    request: FastifyRequest<{
-      Params: GroupParams;
-      Querystring: GetGroupQuery;
-    }>,
+    request: FastifyRequest<{ Params: GroupParams }>,
     reply: FastifyReply,
   ) => {
-    const { userId, groupId } = request.params;
     return reply.send(
-      await this.service.getGroup(userId, groupId, request.query.role),
+      await this.service.getGroup(
+        requireUser(request).id,
+        request.params.groupId,
+      ),
     );
   };
 
   joinGroup = async (
-    request: FastifyRequest<{ Params: UserParams; Body: JoinGroupBody }>,
+    request: FastifyRequest<{ Body: JoinGroupBody }>,
     reply: FastifyReply,
   ) => {
-    const { userId } = request.params;
     return reply.send(
-      await this.service.joinGroup(userId, request.body.groupCode),
+      await this.service.joinGroup(
+        requireUser(request).id,
+        request.body.groupCode,
+      ),
     );
   };
 
@@ -55,34 +52,32 @@ export class GroupsController {
     request: FastifyRequest<{ Params: GroupParams }>,
     reply: FastifyReply,
   ) => {
-    const { userId, groupId } = request.params;
-    return reply.send(await this.service.getGroupMembers(userId, groupId));
+    return reply.send(
+      await this.service.getGroupMembers(
+        requireUser(request).id,
+        request.params.groupId,
+      ),
+    );
   };
 
   createGroup = async (
     request: FastifyRequest<{ Body: CreateGroupBody }>,
     reply: FastifyReply,
   ) => {
-    const user = requireUser(request);
-
     return reply
       .status(201)
-      .send(await this.service.createGroup(user.id, user.role, request.body));
+      .send(
+        await this.service.createGroup(requireUser(request).id, request.body),
+      );
   };
 
   updateGroup = async (
-    request: FastifyRequest<{
-      Params: GroupParams;
-      Body: UpdateGroupBody;
-    }>,
+    request: FastifyRequest<{ Params: GroupParams; Body: UpdateGroupBody }>,
     reply: FastifyReply,
   ) => {
-    const user = requireUser(request);
-
     return reply.send(
       await this.service.updateGroup(
-        user.id,
-        user.role,
+        requireUser(request).id,
         request.params.groupId,
         request.body,
       ),
@@ -93,9 +88,10 @@ export class GroupsController {
     request: FastifyRequest<{ Params: GroupParams }>,
     reply: FastifyReply,
   ) => {
-    const user = requireUser(request);
-
-    await this.service.deleteGroup(user.id, user.role, request.params.groupId);
+    await this.service.deleteGroup(
+      requireUser(request).id,
+      request.params.groupId,
+    );
     return reply.status(204).send();
   };
 
@@ -103,11 +99,8 @@ export class GroupsController {
     request: FastifyRequest<{ Params: MemberParams }>,
     reply: FastifyReply,
   ) => {
-    const user = requireUser(request);
-
     await this.service.removeMember(
-      user.id,
-      user.role,
+      requireUser(request).id,
       request.params.groupId,
       request.params.memberId,
     );

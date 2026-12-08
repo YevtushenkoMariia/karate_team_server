@@ -76,7 +76,7 @@ export function createMembersModule(deps: Deps): AppModule {
         role_type.SPORTSMAN,
       );
 
-      fastify.get("/profile", {
+      fastify.get("/me/profile", {
         schema: {
           security: [{ bearerAuth: [] }],
           response: { 200: MemberProfileResponse, ...ERROR_RESPONSES },
@@ -85,7 +85,7 @@ export function createMembersModule(deps: Deps): AppModule {
         handler: controller.getProfile,
       });
 
-      fastify.get("/profile/:userId", {
+      fastify.get("/members/:userId/profile", {
         schema: {
           params: MemberProfileParams,
           security: [{ bearerAuth: [] }],
@@ -95,7 +95,7 @@ export function createMembersModule(deps: Deps): AppModule {
         handler: controller.getMemberProfile,
       });
 
-      fastify.put("/profile-update", {
+      fastify.patch("/me/profile", {
         schema: {
           body: UpdateProfileBody,
           security: [{ bearerAuth: [] }],
