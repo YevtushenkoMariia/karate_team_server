@@ -21,6 +21,11 @@ src/
     members/        sportsman & coach profiles           (sportsmen, coaches, coach_sportsman)
     groups/         training groups and membership       (groups, users_groups)
     locations/      cities, clubs, countries             (cities, clubs, countries)
+    training/       training plans, tasks, reports       (training_plans, training_tasks,
+                                                          training_task_reports,
+                                                          training_plan_users,
+                                                          training_plan_groups,
+                                                          task_categories)
 ```
 
 Inside a module:
@@ -34,6 +39,14 @@ Inside a module:
 | `*.service.ts`    | Use cases / business rules                               |
 | `*.repository.ts` | Data access to the module's **own** tables               |
 | `*.schemas.ts`    | TypeBox request schemas (validation + OpenAPI)           |
+
+A service exists where there is something to decide. `locations` has no
+rules: it reads the city and club reference data and creates a row when
+one is missing, so its controller talks to the repository directly
+instead of going through a pass-through service. Once the reference data
+grows logic (merging duplicates, renaming, moderating names), that logic
+belongs in a new `locations.service.ts`. Read caching lives in
+`locations.api.ts` (`withPlaceCache`) and is invisible to consumers.
 
 ## Rules
 
@@ -50,6 +63,11 @@ Inside a module:
 6. **Side effects across modules go through events.** Example: `identity`
    publishes `UserRegistered`; `members` subscribes and creates the coach or
    sportsman record. `identity` does not know `members` exists.
+   When the state is inconsistent without the reaction (an account with
+   no profile), the subscriber uses `subscribeInTransaction`: it receives
+   the publisher's transaction, and its failure rolls the whole operation
+   back. Plain `subscribe` stays for optional reactions — its failures are
+   only logged.
 7. **Repository contracts use explicit DTOs.** Define DTOs in `*.api.ts` or
    `*.types.ts` and annotate repository/service boundaries; Prisma select
    inference stays an implementation detail.
