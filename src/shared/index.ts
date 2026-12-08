@@ -1,4 +1,4 @@
-export { createDb, runInTransaction } from "./db";
+export { createDb, isUniqueViolation, runInTransaction } from "./db";
 export type { Db, DbClient } from "./db";
 export {
   AppError,

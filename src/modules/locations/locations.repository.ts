@@ -1,4 +1,4 @@
-import type { DbClient } from "../../shared";
+import { isUniqueViolation, type DbClient } from "../../shared";
 import type { Place, PlaceId } from "./locations.types";
 
 const placeSelect = { id: true, name: true } as const;
@@ -23,49 +23,80 @@ export class LocationsRepository {
   }
 
   async findOrCreateCity(cityName: string): Promise<string> {
-    const existingCity: PlaceId | null = await this.db.cities.findFirst({
-      where: { name: { equals: cityName, mode: "insensitive" } },
-      select: { id: true },
-    });
-
-    if (existingCity) {
-      return existingCity.id;
-    }
-
-    const createdCity: PlaceId = await this.db.cities.create({
-      data: { name: cityName },
-      select: { id: true },
-    });
-
-    return createdCity.id;
+    return this.findOrCreate(
+      () => this.findCityByName(cityName),
+      () =>
+        this.db.cities.create({
+          data: { name: cityName },
+          select: { id: true },
+        }),
+    );
   }
 
   async findOrCreateClub(
     clubName: string,
     cityId: string | null,
   ): Promise<string> {
-    // Клуб шукаємо в межах міста: однакові назви в різних містах —
-    // це різні клуби.
-    const existingClub: PlaceId | null = await this.db.clubs.findFirst({
+    return this.findOrCreate(
+      // Клуб шукаємо в межах міста: однакові назви в різних містах —
+      // це різні клуби.
+      () => this.findClubByName(clubName, cityId),
+      () =>
+        this.db.clubs.create({
+          data: { name: clubName, city_id: cityId ?? undefined },
+          select: { id: true },
+        }),
+    );
+  }
+
+  private findCityByName(name: string): Promise<PlaceId | null> {
+    return this.db.cities.findFirst({
+      where: { name: { equals: name, mode: "insensitive" } },
+      select: { id: true },
+    });
+  }
+
+  private findClubByName(
+    name: string,
+    cityId: string | null,
+  ): Promise<PlaceId | null> {
+    return this.db.clubs.findFirst({
       where: {
-        name: { equals: clubName, mode: "insensitive" },
+        name: { equals: name, mode: "insensitive" },
         city_id: cityId,
       },
       select: { id: true },
     });
+  }
 
-    if (existingClub) {
-      return existingClub.id;
+  /**
+   * «Знайти або створити» без гонки: якщо між пошуком і створенням
+   * той самий запис устиг створити паралельний запит, ловимо P2002
+   * і перечитуємо його замість того, щоб віддавати користувачу 409.
+   */
+  private async findOrCreate(
+    find: () => Promise<PlaceId | null>,
+    create: () => Promise<PlaceId>,
+  ): Promise<string> {
+    const existing = await find();
+    if (existing) {
+      return existing.id;
     }
 
-    const createdClub: PlaceId = await this.db.clubs.create({
-      data: {
-        name: clubName,
-        city_id: cityId ?? undefined,
-      },
-      select: { id: true },
-    });
+    try {
+      const created = await create();
+      return created.id;
+    } catch (error) {
+      if (!isUniqueViolation(error)) {
+        throw error;
+      }
 
-    return createdClub.id;
+      const concurrent = await find();
+      if (!concurrent) {
+        throw error;
+      }
+
+      return concurrent.id;
+    }
   }
 }
