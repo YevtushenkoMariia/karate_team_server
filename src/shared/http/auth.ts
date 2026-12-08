@@ -1,8 +1,21 @@
+import { Type } from "@sinclair/typebox";
+import { Value } from "@sinclair/typebox/value";
 import { FastifyInstance, FastifyRequest } from "fastify";
 import fp from "fastify-plugin";
 import * as jwt from "jsonwebtoken";
 import { role_type } from "../../../generated/prisma/client";
 import { ForbiddenError, UnauthorizedError } from "../errors";
+
+/**
+ * Payload токена після verify — це `any`, тому перевіряємо його
+ * схемою: інакше токен із чужою структурою (або з роллю, якої немає)
+ * пройшов би далі в код як валідний користувач.
+ */
+const JwtUserSchema = Type.Object({
+  id: Type.String({ minLength: 1 }),
+  email: Type.String({ minLength: 1 }),
+  role: Type.Enum(role_type),
+});
 
 export type JwtUser = {
   id: string;
@@ -39,11 +52,19 @@ async function authPlugin(
     }
 
     const token = header.slice("Bearer ".length);
+    let payload: unknown;
+
     try {
-      request.user = jwt.verify(token, options.jwtSecret) as JwtUser;
+      payload = jwt.verify(token, options.jwtSecret);
     } catch {
       throw new UnauthorizedError("Invalid or expired token");
     }
+
+    if (!Value.Check(JwtUserSchema, payload)) {
+      throw new UnauthorizedError("Invalid token payload");
+    }
+
+    request.user = payload;
   });
 }
 

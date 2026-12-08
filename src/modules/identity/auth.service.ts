@@ -14,8 +14,14 @@ import type {
   AuthResult,
   AuthUserDto,
   AuthUserStore,
+  RefreshResult,
+  RefreshTokenStore,
   UserRecord,
 } from "./identity.types";
+import {
+  createRefreshToken,
+  hashRefreshToken,
+} from "./refresh-tokens.repository";
 import { UserRegistered } from "./identity.events";
 import { LoginBody, RegisterBody } from "./auth.schemas";
 
@@ -31,12 +37,16 @@ function toAuthUser(user: UserRecord): AuthUserDto {
 
 type TokenOptions = {
   secret: string;
+  /** Строк життя access-токена, напр. "15m". */
   expiresIn: string;
+  /** Скільки днів живе refresh-токен. */
+  refreshTtlDays: number;
 };
 
 export class AuthService {
   constructor(
     private readonly users: AuthUserStore,
+    private readonly refreshTokens: RefreshTokenStore,
     private readonly events: EventBus,
     private readonly tokenOptions: TokenOptions,
   ) {}
@@ -65,7 +75,7 @@ export class AuthService {
 
     logger.info({ userId: user.id }, "User registered successfully");
 
-    return { user: toAuthUser(user), token: this.signToken(user) };
+    return this.issueTokens(user);
   }
 
   async login(data: LoginBody): Promise<AuthResult> {
@@ -90,7 +100,52 @@ export class AuthService {
 
     logger.info({ userId: user.id }, "User logged in successfully");
 
-    return { user: toAuthUser(user), token: this.signToken(user) };
+    return this.issueTokens(user);
+  }
+
+  /**
+   * Оновлення пари токенів із ротацією: старий refresh одразу
+   * відкликається, тому повторно використати його не вийде.
+   */
+  async refresh(refreshToken: string): Promise<RefreshResult> {
+    const tokenHash = hashRefreshToken(refreshToken);
+    const stored = await this.refreshTokens.findActive(tokenHash);
+
+    if (!stored) {
+      throw new UnauthorizedError("Invalid or expired refresh token");
+    }
+
+    await this.refreshTokens.revoke(tokenHash);
+
+    const user = await this.users.findById(stored.userId);
+    if (!user) {
+      throw new UnauthorizedError("Invalid or expired refresh token");
+    }
+
+    const { token, refreshToken: nextRefreshToken } =
+      await this.issueTokens(user);
+
+    return { token, refreshToken: nextRefreshToken };
+  }
+
+  /** Вихід: відкликаємо саме цей refresh-токен. */
+  async logout(refreshToken: string): Promise<void> {
+    await this.refreshTokens.revoke(hashRefreshToken(refreshToken));
+  }
+
+  private async issueTokens(user: UserRecord): Promise<AuthResult> {
+    const { token: refreshToken, hash } = createRefreshToken();
+    const expiresAt = new Date(
+      Date.now() + this.tokenOptions.refreshTtlDays * 24 * 60 * 60 * 1000,
+    );
+
+    await this.refreshTokens.create(user.id, hash, expiresAt);
+
+    return {
+      user: toAuthUser(user),
+      token: this.signToken(user),
+      refreshToken,
+    };
   }
 
   private signToken(user: Pick<UserRecord, "id" | "email" | "role">): string {

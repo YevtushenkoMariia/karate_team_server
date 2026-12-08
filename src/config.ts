@@ -5,6 +5,7 @@ export type AppConfig = {
   databaseUrl: string;
   jwtSecret: string;
   jwtExpiresIn: string;
+  refreshTtlDays: number;
   corsOrigin: string | undefined;
   /** Адреса, під якою API доступне зовні (для OpenAPI). */
   publicUrl: string;
@@ -37,7 +38,10 @@ export function loadConfig(): AppConfig {
     isProduction,
     databaseUrl: required("DATABASE_URL"),
     jwtSecret: required("JWT_SECRET"),
-    jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "1d",
+    // Короткий access-токен: вікно для викраденого токена мале,
+    // а безперервність сесії дає refresh-токен із БД.
+    jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "15m",
+    refreshTtlDays: Number(process.env.REFRESH_TOKEN_TTL_DAYS ?? 30),
     corsOrigin,
     publicUrl: process.env.PUBLIC_API_URL ?? `http://localhost:${port}`,
   };

@@ -1,6 +1,6 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import { AuthService } from "./auth.service";
-import { LoginBody, RegisterBody } from "./auth.schemas";
+import { LoginBody, RefreshBody, RegisterBody } from "./auth.schemas";
 
 export class AuthController {
   constructor(private readonly service: AuthService) {}
@@ -17,5 +17,20 @@ export class AuthController {
     reply: FastifyReply,
   ) => {
     return reply.send(await this.service.login(request.body));
+  };
+
+  refresh = async (
+    request: FastifyRequest<{ Body: RefreshBody }>,
+    reply: FastifyReply,
+  ) => {
+    return reply.send(await this.service.refresh(request.body.refreshToken));
+  };
+
+  logout = async (
+    request: FastifyRequest<{ Body: RefreshBody }>,
+    reply: FastifyReply,
+  ) => {
+    await this.service.logout(request.body.refreshToken);
+    return reply.status(204).send();
   };
 }

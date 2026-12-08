@@ -74,10 +74,84 @@ export function createTestDb(): Db {
     },
   });
 
+  // Refresh-токени репозиторій читає й пише параметризованим SQL,
+  // тому фейк розбирає запити за характерним фрагментом тексту.
+  const refreshTokens = new Map<
+    string,
+    { userId: string; expiresAt: Date; revoked: boolean }
+  >();
+
   const testDb = {
     $disconnect: async () => {},
     $transaction: async <T>(operation: (transaction: Db) => Promise<T>) =>
       operation(db),
+
+    $executeRaw: async (
+      query: TemplateStringsArray,
+      ...values: unknown[]
+    ): Promise<number> => {
+      const sql = query.join("?");
+
+      if (sql.includes('INSERT INTO "refresh_tokens"')) {
+        const [userId, tokenHash, expiresAt] = values as [string, string, Date];
+        refreshTokens.set(tokenHash, {
+          userId,
+          expiresAt,
+          revoked: false,
+        });
+        return 1;
+      }
+
+      if (sql.includes('UPDATE "refresh_tokens"')) {
+        if (sql.includes('"token_hash"')) {
+          const [tokenHash] = values as [string];
+          const record = refreshTokens.get(tokenHash);
+          if (record) {
+            record.revoked = true;
+          }
+          return record ? 1 : 0;
+        }
+
+        const [userId] = values as [string];
+        let updated = 0;
+        for (const record of refreshTokens.values()) {
+          if (record.userId === userId && !record.revoked) {
+            record.revoked = true;
+            updated += 1;
+          }
+        }
+        return updated;
+      }
+
+      return 0;
+    },
+
+    $queryRaw: async (
+      query: TemplateStringsArray,
+      ...values: unknown[]
+    ): Promise<unknown[]> => {
+      const sql = query.join("?");
+
+      if (sql.includes('FROM "refresh_tokens"')) {
+        const [tokenHash] = values as [string];
+        const record = refreshTokens.get(tokenHash);
+
+        if (!record || record.revoked || record.expiresAt <= new Date()) {
+          return [];
+        }
+
+        return [
+          {
+            id: tokenHash,
+            user_id: record.userId,
+            expires_at: record.expiresAt,
+          },
+        ];
+      }
+
+      // SELECT 1 із health-check
+      return [{ "1": 1 }];
+    },
     users: {
       findUnique: async ({
         where,

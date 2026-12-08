@@ -8,6 +8,7 @@ import { UserRegistered } from "../src/modules/identity/identity.events";
 import type {
   AuthUserStore,
   CreateUserData,
+  RefreshTokenStore,
 } from "../src/modules/identity/identity.types";
 import {
   BadRequestError,
@@ -52,12 +53,46 @@ function createService() {
   });
   const store: AuthUserStore = {
     findByEmail: vi.fn(async () => savedUser),
+    findById: vi.fn(async () => savedUser),
     create,
   };
+
+  // Просте сховище refresh-токенів у памʼяті.
+  const refreshTokens = new Map<
+    string,
+    { userId: string; expiresAt: Date; revoked: boolean }
+  >();
+  const refreshStore: RefreshTokenStore = {
+    create: async (userId, tokenHash, expiresAt) => {
+      refreshTokens.set(tokenHash, { userId, expiresAt, revoked: false });
+    },
+    findActive: async (tokenHash) => {
+      const record = refreshTokens.get(tokenHash);
+      if (!record || record.revoked || record.expiresAt <= new Date()) {
+        return null;
+      }
+      return { id: tokenHash, userId: record.userId };
+    },
+    revoke: async (tokenHash) => {
+      const record = refreshTokens.get(tokenHash);
+      if (record) {
+        record.revoked = true;
+      }
+    },
+    revokeAllForUser: async (userId) => {
+      for (const record of refreshTokens.values()) {
+        if (record.userId === userId) {
+          record.revoked = true;
+        }
+      }
+    },
+  };
+
   const events = new EventBus(logger);
-  const service = new AuthService(store, events, {
+  const service = new AuthService(store, refreshStore, events, {
     secret,
     expiresIn: "1h",
+    refreshTtlDays: 30,
   });
 
   return {
@@ -147,5 +182,40 @@ describe("AuthService", () => {
         password: registration.password,
       }),
     ).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("rotates the refresh token and revokes the previous one", async () => {
+    const { service } = createService();
+    const registered = await service.register(registration);
+
+    const refreshed = await service.refresh(registered.refreshToken);
+
+    expect(refreshed.refreshToken).not.toBe(registered.refreshToken);
+    expect(refreshed.token).toBeTypeOf("string");
+
+    // Старий токен після ротації вже не працює.
+    await expect(
+      service.refresh(registered.refreshToken),
+    ).rejects.toBeInstanceOf(UnauthorizedError);
+  });
+
+  it("refuses an unknown refresh token", async () => {
+    const { service } = createService();
+    await service.register(registration);
+
+    await expect(service.refresh("not-a-token")).rejects.toBeInstanceOf(
+      UnauthorizedError,
+    );
+  });
+
+  it("logout makes the refresh token unusable", async () => {
+    const { service } = createService();
+    const registered = await service.register(registration);
+
+    await service.logout(registered.refreshToken);
+
+    await expect(
+      service.refresh(registered.refreshToken),
+    ).rejects.toBeInstanceOf(UnauthorizedError);
   });
 });

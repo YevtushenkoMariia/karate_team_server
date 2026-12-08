@@ -15,6 +15,7 @@ const config: AppConfig = {
   databaseUrl: "postgresql://unused:unused@localhost/test",
   jwtSecret: "integration-test-secret",
   jwtExpiresIn: "1h",
+  refreshTtlDays: 30,
   corsOrigin: "http://localhost:3000",
   publicUrl: "http://localhost:4000",
 };

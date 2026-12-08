@@ -124,6 +124,7 @@ export async function buildApp(
     events,
     jwtSecret: config.jwtSecret,
     jwtExpiresIn: config.jwtExpiresIn,
+    refreshTtlDays: config.refreshTtlDays,
   });
   const members = createMembersModule({
     db,
