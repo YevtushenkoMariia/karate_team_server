@@ -17,6 +17,14 @@ const TABLE_OWNERS = {
   members: ["sportsmen", "coaches", "coach_sportsman"],
   groups: ["groups", "users_groups"],
   locations: ["cities", "clubs", "countries"],
+  training: [
+    "training_plans",
+    "training_tasks",
+    "training_task_reports",
+    "training_plan_users",
+    "training_plan_groups",
+    "task_categories",
+  ],
 };
 
 function listFiles(dir) {

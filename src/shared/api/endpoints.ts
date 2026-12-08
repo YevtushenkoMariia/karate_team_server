@@ -10,4 +10,5 @@ export const MODULE_PREFIXES = {
   members: API_PREFIX,
   groups: `${API_PREFIX}/groups`,
   locations: `${API_PREFIX}/location`,
+  training: `${API_PREFIX}/training`,
 } as const;

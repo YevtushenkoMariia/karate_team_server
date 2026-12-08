@@ -19,6 +19,7 @@ import { createIdentityModule } from "./modules/identity";
 import { createLocationsModule } from "./modules/locations";
 import { createMembersModule } from "./modules/members";
 import { createGroupsModule } from "./modules/groups";
+import { createTrainingModule } from "./modules/training";
 
 // Composition root: the only place that knows about every module and wires
 // their dependencies together.
@@ -133,8 +134,9 @@ export async function buildApp(
     locations: locations.api,
   });
   const groups = createGroupsModule({ db, identity: identity.api });
+  const training = createTrainingModule({ db, identity: identity.api });
 
-  for (const module of [identity, members, groups, locations]) {
+  for (const module of [identity, members, groups, locations, training]) {
     await app.register(module.routes, { prefix: module.prefix });
   }
 
