@@ -30,3 +30,8 @@ npx prisma migrate deploy
 
 Не запускайте SQL baseline або старих міграцій проти наявної бази. Перед
 `resolve` чи `deploy` обов'язково зробіть backup і перевірте schema diff.
+
+## Покрокова перевірка
+
+Як перевірити, чи потрібно оновлювати базу, і як безпечно застосувати
+міграції: [database-update-checklist.md](database-update-checklist.md).
