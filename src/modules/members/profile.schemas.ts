@@ -79,14 +79,14 @@ const SportsmanProfileResponse = Type.Object({
   ...memberProperties,
   role: Type.Literal("SPORTSMAN"),
   status: Type.Union([Type.Enum(sportsman_role_type), Type.Null()]),
-  coach: Type.Union([
+  // Спортсмен може мати кількох тренерів.
+  coaches: Type.Array(
     Type.Object({
       id: UuidSchema,
       name: Type.String(),
       surname: Type.String(),
     }),
-    Type.Null(),
-  ]),
+  ),
 });
 
 export const MemberProfileResponse = Type.Union([
@@ -95,6 +95,18 @@ export const MemberProfileResponse = Type.Union([
   SportsmanProfileResponse,
 ]);
 
+/** Призначення тренера спортсмену. */
+export const AssignCoachBody = Type.Object({
+  coachId: UuidSchema,
+});
+
+export const CoachLinkParams = Type.Object({
+  userId: UuidSchema,
+  coachId: UuidSchema,
+});
+
+export type AssignCoachBody = Static<typeof AssignCoachBody>;
+export type CoachLinkParams = Static<typeof CoachLinkParams>;
 export type MemberProfileResponse = Static<typeof MemberProfileResponse>;
 export type MemberProfileParams = Static<typeof MemberProfileParams>;
 export type UpdateProfileBody = Static<typeof UpdateProfileBody>;

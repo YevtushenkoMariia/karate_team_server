@@ -23,6 +23,8 @@ export type SportsmanProfileStore = {
   findByUserId(userId: string): Promise<SportsmanProfileRecord | null>;
   upsert(userId: string, data: SportsmanData): Promise<void>;
   isCoachOfSportsman(coachId: string, sportsmanId: string): Promise<boolean>;
+  assignCoach(sportsmanId: string, coachId: string): Promise<void>;
+  unassignCoach(sportsmanId: string, coachId: string): Promise<void>;
 };
 
 export type CoachProfileStore = {
@@ -210,6 +212,67 @@ export class ProfileService {
     });
   }
 
+  /**
+   * Призначити тренера спортсмену. Адмін може будь-яку пару,
+   * тренер — лише себе: інакше можна було б «роздавати» чужих
+   * спортсменів іншим тренерам.
+   */
+  async assignCoach(
+    authUser: JwtUser,
+    sportsmanId: string,
+    coachId: string,
+  ): Promise<void> {
+    await this.assertCanManageCoachLink(authUser, sportsmanId, coachId);
+    await this.root.sportsmen.assignCoach(sportsmanId, coachId);
+  }
+
+  async unassignCoach(
+    authUser: JwtUser,
+    sportsmanId: string,
+    coachId: string,
+  ): Promise<void> {
+    await this.assertCanManageCoachLink(authUser, sportsmanId, coachId);
+    await this.root.sportsmen.unassignCoach(sportsmanId, coachId);
+  }
+
+  private async assertCanManageCoachLink(
+    authUser: JwtUser,
+    sportsmanId: string,
+    coachId: string,
+  ): Promise<void> {
+    const requester = await this.root.identity.findUserById(authUser.id);
+    if (!requester) {
+      throw new NotFoundError("User not found");
+    }
+
+    const isAdmin = requester.role === role_type.ADMIN;
+    const isSelfAssigningCoach =
+      requester.role === role_type.COACH && requester.id === coachId;
+
+    if (!isAdmin && !isSelfAssigningCoach) {
+      throw new ForbiddenError(
+        "Only an admin or the coach themselves can change this link",
+      );
+    }
+
+    const [sportsman, coach] = await Promise.all([
+      this.root.identity.findUserById(sportsmanId),
+      this.root.identity.findUserById(coachId),
+    ]);
+
+    if (!sportsman || !coach) {
+      throw new NotFoundError("User not found");
+    }
+
+    if (sportsman.role !== role_type.SPORTSMAN) {
+      throw new BadRequestError("Target user is not a sportsman");
+    }
+
+    if (coach.role !== role_type.COACH) {
+      throw new BadRequestError("Target user is not a coach");
+    }
+  }
+
   private async buildProfile(
     user: UserSummary,
     unitOfWork: ProfileUnitOfWork = this.root,
@@ -243,10 +306,9 @@ export class ProfileService {
 
     if (user.role === role_type.SPORTSMAN) {
       const sportsman = await unitOfWork.sportsmen.findByUserId(user.id);
-      const coachId = sportsman?.coach_sportsman[0]?.coach_id;
-      const coach = coachId
-        ? await unitOfWork.identity.findUserById(coachId)
-        : null;
+      const coachIds =
+        sportsman?.coach_sportsman.map((link) => link.coach_id) ?? [];
+      const coaches = await unitOfWork.identity.findUsersByIds(coachIds);
 
       return {
         ...base,
@@ -258,9 +320,11 @@ export class ProfileService {
           unitOfWork,
         )),
         status: sportsman?.status ?? null,
-        coach: coach
-          ? { id: coach.id, name: coach.name, surname: coach.surname }
-          : null,
+        coaches: coaches.map((coach) => ({
+          id: coach.id,
+          name: coach.name,
+          surname: coach.surname,
+        })),
       };
     }
 

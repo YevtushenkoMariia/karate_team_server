@@ -67,6 +67,8 @@ function createService() {
       club_id: savedPlaces.club_id,
       coach_sportsman: [],
     }),
+    assignCoach: async () => {},
+    unassignCoach: async () => {},
     isCoachOfSportsman: async () => false,
     upsert: async (_userId: string, data: SportsmanData) => {
       updates.push(data);

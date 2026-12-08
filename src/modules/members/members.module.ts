@@ -17,12 +17,15 @@ import {
 } from "./profile.service";
 import { ProfileController } from "./profile.controller";
 import {
+  AssignCoachBody,
+  CoachLinkParams,
   MemberProfileParams,
   MemberProfileResponse,
   UpdateProfileBody,
 } from "./profile.schemas";
 import { MODULE_PREFIXES } from "../../shared/api/endpoints";
 import { ERROR_RESPONSES } from "../../shared/api/schemas";
+import { Type } from "@sinclair/typebox";
 
 type Deps = {
   db: Db;
@@ -93,6 +96,30 @@ export function createMembersModule(deps: Deps): AppModule {
         },
         onRequest: [fastify.authenticate, anyRole],
         handler: controller.getMemberProfile,
+      });
+
+      // Зв'язок тренер ↔ спортсмен: призначити й зняти.
+      const noContent = { 204: Type.Null(), ...ERROR_RESPONSES };
+
+      fastify.post("/members/:userId/coaches", {
+        schema: {
+          params: MemberProfileParams,
+          body: AssignCoachBody,
+          security: [{ bearerAuth: [] }],
+          response: noContent,
+        },
+        onRequest: [fastify.authenticate, anyRole],
+        handler: controller.assignCoach,
+      });
+
+      fastify.delete("/members/:userId/coaches/:coachId", {
+        schema: {
+          params: CoachLinkParams,
+          security: [{ bearerAuth: [] }],
+          response: noContent,
+        },
+        onRequest: [fastify.authenticate, anyRole],
+        handler: controller.unassignCoach,
       });
 
       fastify.patch("/me/profile", {

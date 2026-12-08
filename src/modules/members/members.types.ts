@@ -69,7 +69,8 @@ export type SportsmanProfileDto = ProfileIdentityDto & {
   city: Place | null;
   club: Place | null;
   status: sportsman_role_type | null;
-  coach: CoachSummaryDto | null;
+  /** Спортсмен може мати кількох тренерів. */
+  coaches: CoachSummaryDto[];
 };
 
 export type MemberProfileDto =
