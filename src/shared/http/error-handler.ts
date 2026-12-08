@@ -1,6 +1,6 @@
 import { STATUS_CODES } from "node:http";
 import { FastifyError, FastifyReply, FastifyRequest } from "fastify";
-import { Prisma } from "../../../generated/prisma/client";
+import { Prisma } from "../../generated/prisma/client";
 import { AppError } from "../errors";
 
 function send(reply: FastifyReply, statusCode: number, message: string) {
@@ -32,6 +32,19 @@ export function errorHandler(
     }
     if (error.code === "P2025") {
       return send(reply, 404, "Resource not found");
+    }
+    // Порушення зовнішнього ключа: або посилання на неіснуючий запис,
+    // або спроба видалити запис, на який ще посилаються.
+    if (error.code === "P2003") {
+      return send(
+        reply,
+        409,
+        "Related resource does not exist or is still in use",
+      );
+    }
+    // Значення не вміщується в колонку (VarChar(60) тощо).
+    if (error.code === "P2000") {
+      return send(reply, 400, "One of the provided values is too long");
     }
   }
 

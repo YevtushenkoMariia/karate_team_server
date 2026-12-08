@@ -1,14 +1,17 @@
 {
   "compilerOptions": {
     "target": "ES2022",
+    // Node 22 має ES2023-методи (toSorted, findLast): без цього рядка
+    // tsc їх не бачить, бо lib за замовчуванням іде за target.
+    "lib": ["ES2023"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "rootDir": ".",
     "outDir": "./dist",
     "strict": true,
     "esModuleInterop": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "noEmit": true
   },
-  "include": ["src/**/*.ts", "generated/**/*.ts", "tests/**/*.ts"]
-
+  "include": ["src/**/*.ts", "tests/**/*.ts", "prisma/**/*.ts"]
 }

@@ -1,7 +1,4 @@
-import {
-  gender_type,
-  role_type,
-} from "../../generated/prisma/client";
+import { gender_type, role_type } from "../../src/generated/prisma/client";
 import type { Db } from "../../src/shared";
 
 type TestUser = {
@@ -25,9 +22,25 @@ type TestGroup = {
 };
 
 const existingMemberId = "00000000-0000-4000-8000-000000000002";
+/** Адмін у сховищі: через публічну реєстрацію його вже не створити. */
+const existingAdminId = "00000000-0000-4000-8000-000000000001";
 
 export function createTestDb(): Db {
   const usersById = new Map<string, TestUser>([
+    [
+      existingAdminId,
+      {
+        id: existingAdminId,
+        name: "Root",
+        surname: "Admin",
+        email: "admin@example.com",
+        password: "unused",
+        role: role_type.ADMIN,
+        gender: null,
+        phone_number: null,
+        birth_date: null,
+      },
+    ],
     [
       existingMemberId,
       {
@@ -61,12 +74,90 @@ export function createTestDb(): Db {
     },
   });
 
+  // Refresh-токени репозиторій читає й пише параметризованим SQL,
+  // тому фейк розбирає запити за характерним фрагментом тексту.
+  const refreshTokens = new Map<
+    string,
+    { userId: string; expiresAt: Date; revoked: boolean }
+  >();
+
   const testDb = {
     $disconnect: async () => {},
     $transaction: async <T>(operation: (transaction: Db) => Promise<T>) =>
       operation(db),
+
+    $executeRaw: async (
+      query: TemplateStringsArray,
+      ...values: unknown[]
+    ): Promise<number> => {
+      const sql = query.join("?");
+
+      if (sql.includes('INSERT INTO "refresh_tokens"')) {
+        const [userId, tokenHash, expiresAt] = values as [string, string, Date];
+        refreshTokens.set(tokenHash, {
+          userId,
+          expiresAt,
+          revoked: false,
+        });
+        return 1;
+      }
+
+      if (sql.includes('UPDATE "refresh_tokens"')) {
+        if (sql.includes('"token_hash"')) {
+          const [tokenHash] = values as [string];
+          const record = refreshTokens.get(tokenHash);
+          if (record) {
+            record.revoked = true;
+          }
+          return record ? 1 : 0;
+        }
+
+        const [userId] = values as [string];
+        let updated = 0;
+        for (const record of refreshTokens.values()) {
+          if (record.userId === userId && !record.revoked) {
+            record.revoked = true;
+            updated += 1;
+          }
+        }
+        return updated;
+      }
+
+      return 0;
+    },
+
+    $queryRaw: async (
+      query: TemplateStringsArray,
+      ...values: unknown[]
+    ): Promise<unknown[]> => {
+      const sql = query.join("?");
+
+      if (sql.includes('FROM "refresh_tokens"')) {
+        const [tokenHash] = values as [string];
+        const record = refreshTokens.get(tokenHash);
+
+        if (!record || record.revoked || record.expiresAt <= new Date()) {
+          return [];
+        }
+
+        return [
+          {
+            id: tokenHash,
+            user_id: record.userId,
+            expires_at: record.expiresAt,
+          },
+        ];
+      }
+
+      // SELECT 1 із health-check
+      return [{ "1": 1 }];
+    },
     users: {
-      findUnique: async ({ where }: { where: { id?: string; email?: string } }) =>
+      findUnique: async ({
+        where,
+      }: {
+        where: { id?: string; email?: string };
+      }) =>
         [...usersById.values()].find(
           (user) =>
             (where.id !== undefined && user.id === where.id) ||
@@ -149,7 +240,9 @@ export function createTestDb(): Db {
       }) =>
         [...groupsById.values()]
           .filter((group) =>
-            memberships.has(membershipKey(where.users_groups.some.user_id, group.id)),
+            memberships.has(
+              membershipKey(where.users_groups.some.user_id, group.id),
+            ),
           )
           .map(withMemberCount),
       findUnique: async ({
@@ -253,4 +346,4 @@ export function createTestDb(): Db {
   return db;
 }
 
-export { existingMemberId };
+export { existingAdminId, existingMemberId };

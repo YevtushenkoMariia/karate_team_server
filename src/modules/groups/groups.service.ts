@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { role_type } from "../../../generated/prisma/client";
+import { role_type } from "../../generated/prisma/client";
 import {
   BadRequestError,
   ConflictError,
@@ -7,6 +7,8 @@ import {
   NotFoundError,
 } from "../../shared";
 import type { IdentityApi, UserSummary } from "../identity";
+import type { Page } from "../../shared/api/schemas";
+
 import { GroupsRepository } from "./groups.repository";
 import type { CreateGroupBody, UpdateGroupBody } from "./groups.schemas";
 import type {
@@ -23,11 +25,13 @@ export class GroupsService {
     private readonly identity: IdentityApi,
   ) {}
 
-  async getUserGroups(userId: string, role: string): Promise<GroupListDto[]> {
-    await this.assertUser(userId, role);
+  async getUserGroups(userId: string, page: Page): Promise<GroupListDto[]> {
+    await this.assertUser(userId);
 
-    const groups = await this.groups.findGroupsOfUser(userId);
-    const authors = await this.findAuthors(groups.map((group) => group.author_id));
+    const groups = await this.groups.findGroupsOfUser(userId, page);
+    const authors = await this.findAuthors(
+      groups.map((group) => group.author_id),
+    );
 
     return groups.map((group) => ({
       id: group.id,
@@ -38,12 +42,8 @@ export class GroupsService {
     }));
   }
 
-  async getGroup(
-    userId: string,
-    groupId: string,
-    role?: string,
-  ): Promise<GroupDetailsDto> {
-    await this.assertUser(userId, role);
+  async getGroup(userId: string, groupId: string): Promise<GroupDetailsDto> {
+    await this.assertUser(userId);
     return this.getGroupDetails(groupId);
   }
 
@@ -72,6 +72,7 @@ export class GroupsService {
   async getGroupMembers(
     userId: string,
     groupId: string,
+    page: Page,
   ): Promise<GroupMemberDto[]> {
     await this.assertUser(userId);
 
@@ -84,7 +85,7 @@ export class GroupsService {
     }
 
     const members = await this.identity.findUsersByIds(
-      await this.groups.findMemberIds(groupId),
+      await this.groups.findMemberIds(groupId, page),
     );
 
     return members.map(({ id, name, surname, role }) => ({
@@ -97,10 +98,9 @@ export class GroupsService {
 
   async createGroup(
     userId: string,
-    role: string,
     data: CreateGroupBody,
   ): Promise<GroupDetailsDto> {
-    const author = await this.assertGroupManager(userId, role);
+    const author = await this.assertGroupManager(userId);
     const code = await this.generateCode();
     const group = await this.groups.create({
       ...data,
@@ -113,7 +113,6 @@ export class GroupsService {
 
   async updateGroup(
     userId: string,
-    role: string,
     groupId: string,
     data: UpdateGroupBody,
   ): Promise<GroupDetailsDto> {
@@ -121,29 +120,24 @@ export class GroupsService {
       throw new BadRequestError("At least one group field must be provided");
     }
 
-    await this.assertGroupOwnerOrAdmin(userId, role, groupId);
+    await this.assertGroupOwnerOrAdmin(userId, groupId);
     const group = await this.groups.update(groupId, data);
     const authors = await this.findAuthors([group.author_id]);
 
     return this.toGroup(group, authors);
   }
 
-  async deleteGroup(
-    userId: string,
-    role: string,
-    groupId: string,
-  ): Promise<void> {
-    await this.assertGroupOwnerOrAdmin(userId, role, groupId);
+  async deleteGroup(userId: string, groupId: string): Promise<void> {
+    await this.assertGroupOwnerOrAdmin(userId, groupId);
     await this.groups.delete(groupId);
   }
 
   async removeMember(
     actorId: string,
-    role: string,
     groupId: string,
     memberId: string,
   ): Promise<void> {
-    const actor = await this.assertUser(actorId, role);
+    const actor = await this.assertUser(actorId);
     const group = await this.groups.findById(groupId);
     if (!group) {
       throw new NotFoundError("Group not found");
@@ -164,9 +158,7 @@ export class GroupsService {
     await this.groups.removeMember(memberId, groupId);
   }
 
-  private async getGroupDetails(
-    groupId: string,
-  ): Promise<GroupDetailsDto> {
+  private async getGroupDetails(groupId: string): Promise<GroupDetailsDto> {
     const group = await this.groups.findById(groupId);
     if (!group) {
       throw new NotFoundError("Group not found");
@@ -177,21 +169,18 @@ export class GroupsService {
     return this.toGroup(group, authors);
   }
 
-  private async assertUser(userId: string, role?: string) {
+  /** Роль беремо з БД, а не з запиту: вона і є джерелом правди. */
+  private async assertUser(userId: string) {
     const user = await this.identity.findUserById(userId);
     if (!user) {
       throw new NotFoundError("User not found");
     }
 
-    if (role && user.role !== role) {
-      throw new ForbiddenError("User role does not match");
-    }
-
     return user;
   }
 
-  private async assertGroupManager(userId: string, role: string) {
-    const user = await this.assertUser(userId, role);
+  private async assertGroupManager(userId: string) {
+    const user = await this.assertUser(userId);
     if (user.role !== role_type.ADMIN && user.role !== role_type.COACH) {
       throw new ForbiddenError("Only coaches and admins can manage groups");
     }
@@ -199,12 +188,8 @@ export class GroupsService {
     return user;
   }
 
-  private async assertGroupOwnerOrAdmin(
-    userId: string,
-    role: string,
-    groupId: string,
-  ) {
-    const user = await this.assertGroupManager(userId, role);
+  private async assertGroupOwnerOrAdmin(userId: string, groupId: string) {
+    const user = await this.assertGroupManager(userId);
     const group = await this.groups.findById(groupId);
     if (!group) {
       throw new NotFoundError("Group not found");
@@ -245,17 +230,25 @@ export class GroupsService {
   private async findAuthors(
     authorIds: (string | null)[],
   ): Promise<Map<string, UserSummary>> {
-    const ids = [...new Set(authorIds.filter((id): id is string => id !== null))];
+    const ids = [
+      ...new Set(authorIds.filter((id): id is string => id !== null)),
+    ];
     const authors = await this.identity.findUsersByIds(ids);
 
     return new Map(authors.map((author) => [author.id, author]));
   }
 
+  /** Автора могло не стати: тоді група лишається, а автор — null. */
   private toAuthor(
     authors: Map<string, UserSummary>,
     authorId: string | null,
-  ): GroupAuthorDto {
+  ): GroupAuthorDto | null {
     const author = authorId ? authors.get(authorId) : undefined;
-    return { name: author?.name, surname: author?.surname };
+
+    if (!author) {
+      return null;
+    }
+
+    return { name: author.name, surname: author.surname };
   }
 }

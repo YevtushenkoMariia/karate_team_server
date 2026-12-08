@@ -1,6 +1,7 @@
-import { role_type } from "../../../generated/prisma/client";
+import { role_type } from "../../generated/prisma/client";
 import {
   BadRequestError,
+  ConflictError,
   ForbiddenError,
   JwtUser,
   NotFoundError,
@@ -22,6 +23,8 @@ export type SportsmanProfileStore = {
   findByUserId(userId: string): Promise<SportsmanProfileRecord | null>;
   upsert(userId: string, data: SportsmanData): Promise<void>;
   isCoachOfSportsman(coachId: string, sportsmanId: string): Promise<boolean>;
+  assignCoach(sportsmanId: string, coachId: string): Promise<void>;
+  unassignCoach(sportsmanId: string, coachId: string): Promise<void>;
 };
 
 export type CoachProfileStore = {
@@ -51,7 +54,9 @@ function parseBirthDate(value?: string): Date | undefined {
     Number.isNaN(date.getTime()) ||
     date.toISOString().slice(0, 10) !== value
   ) {
-    throw new BadRequestError("birth_date must be a valid date in YYYY-MM-DD format");
+    throw new BadRequestError(
+      "birth_date must be a valid date in YYYY-MM-DD format",
+    );
   }
 
   const today = new Date().toISOString().slice(0, 10);
@@ -141,6 +146,17 @@ export class ProfileService {
       const sportsmanStatus = toSportsmanStatus(body.status);
       const birthDate = parseBirthDate(body.birth_date);
 
+      // Зрозуміле повідомлення замість загального 409 від unique-індексу.
+      if (body.email && body.email !== user.email) {
+        const ownerId = await identity.findUserIdByEmail(body.email);
+
+        if (ownerId && ownerId !== user.id) {
+          throw new ConflictError(
+            "This email is already used by another account",
+          );
+        }
+      }
+
       const currentProfile = await this.findCurrentMemberProfile(
         user.id,
         user.role,
@@ -196,6 +212,67 @@ export class ProfileService {
     });
   }
 
+  /**
+   * Призначити тренера спортсмену. Адмін може будь-яку пару,
+   * тренер — лише себе: інакше можна було б «роздавати» чужих
+   * спортсменів іншим тренерам.
+   */
+  async assignCoach(
+    authUser: JwtUser,
+    sportsmanId: string,
+    coachId: string,
+  ): Promise<void> {
+    await this.assertCanManageCoachLink(authUser, sportsmanId, coachId);
+    await this.root.sportsmen.assignCoach(sportsmanId, coachId);
+  }
+
+  async unassignCoach(
+    authUser: JwtUser,
+    sportsmanId: string,
+    coachId: string,
+  ): Promise<void> {
+    await this.assertCanManageCoachLink(authUser, sportsmanId, coachId);
+    await this.root.sportsmen.unassignCoach(sportsmanId, coachId);
+  }
+
+  private async assertCanManageCoachLink(
+    authUser: JwtUser,
+    sportsmanId: string,
+    coachId: string,
+  ): Promise<void> {
+    const requester = await this.root.identity.findUserById(authUser.id);
+    if (!requester) {
+      throw new NotFoundError("User not found");
+    }
+
+    const isAdmin = requester.role === role_type.ADMIN;
+    const isSelfAssigningCoach =
+      requester.role === role_type.COACH && requester.id === coachId;
+
+    if (!isAdmin && !isSelfAssigningCoach) {
+      throw new ForbiddenError(
+        "Only an admin or the coach themselves can change this link",
+      );
+    }
+
+    const [sportsman, coach] = await Promise.all([
+      this.root.identity.findUserById(sportsmanId),
+      this.root.identity.findUserById(coachId),
+    ]);
+
+    if (!sportsman || !coach) {
+      throw new NotFoundError("User not found");
+    }
+
+    if (sportsman.role !== role_type.SPORTSMAN) {
+      throw new BadRequestError("Target user is not a sportsman");
+    }
+
+    if (coach.role !== role_type.COACH) {
+      throw new BadRequestError("Target user is not a coach");
+    }
+  }
+
   private async buildProfile(
     user: UserSummary,
     unitOfWork: ProfileUnitOfWork = this.root,
@@ -217,7 +294,11 @@ export class ProfileService {
         ...base,
         role: "COACH",
         karate_level: coach?.karate_level ?? null,
-        ...(await this.resolvePlaces(coach?.city_id, coach?.club_id, unitOfWork)),
+        ...(await this.resolvePlaces(
+          coach?.city_id,
+          coach?.club_id,
+          unitOfWork,
+        )),
         position: coach?.position ?? null,
         specialization: coach?.specialization ?? null,
       };
@@ -225,24 +306,27 @@ export class ProfileService {
 
     if (user.role === role_type.SPORTSMAN) {
       const sportsman = await unitOfWork.sportsmen.findByUserId(user.id);
-      const coachId = sportsman?.coach_sportsman[0]?.coach_id;
-      const coach = coachId
-        ? await unitOfWork.identity.findUserById(coachId)
-        : null;
+      const coachIds =
+        sportsman?.coach_sportsman.map((link) => link.coach_id) ?? [];
+
+      // Тренери й довідники не залежать одне від одного — беремо разом,
+      // а не двома послідовними походами в базу.
+      const [coaches, places] = await Promise.all([
+        unitOfWork.identity.findUsersByIds(coachIds),
+        this.resolvePlaces(sportsman?.city_id, sportsman?.club_id, unitOfWork),
+      ]);
 
       return {
         ...base,
         role: "SPORTSMAN",
         karate_level: sportsman?.karate_level ?? null,
-        ...(await this.resolvePlaces(
-          sportsman?.city_id,
-          sportsman?.club_id,
-          unitOfWork,
-        )),
+        ...places,
         status: sportsman?.status ?? null,
-        coach: coach
-          ? { id: coach.id, name: coach.name, surname: coach.surname }
-          : null,
+        coaches: coaches.map((coach) => ({
+          id: coach.id,
+          name: coach.name,
+          surname: coach.surname,
+        })),
       };
     }
 

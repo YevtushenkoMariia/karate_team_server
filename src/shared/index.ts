@@ -1,4 +1,4 @@
-export { createDb, runInTransaction } from "./db";
+export { createDb, isUniqueViolation, runInTransaction } from "./db";
 export type { Db, DbClient } from "./db";
 export {
   AppError,
@@ -9,8 +9,8 @@ export {
   ConflictError,
 } from "./errors";
 export { EventBus, defineEvent } from "./events";
-export type { DomainEvent } from "./events";
-export { default as authPlugin, authorize, requireSelf } from "./http/auth";
+export type { DomainEvent, TransactionalHandler } from "./events";
+export { default as authPlugin, authorize, requireUser } from "./http/auth";
 export type { JwtUser } from "./http/auth";
 export { errorHandler } from "./http/error-handler";
 export { logger } from "./logger";

@@ -1,7 +1,7 @@
 import {
   karate_level_type,
   sportsman_role_type,
-} from "../../../generated/prisma/client";
+} from "../../generated/prisma/client";
 import { BadRequestError } from "../../shared";
 
 const KARATE_LEVEL_DB_TO_ENUM: Record<string, karate_level_type> = {

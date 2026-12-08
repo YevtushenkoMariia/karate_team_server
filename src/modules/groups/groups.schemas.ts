@@ -1,20 +1,8 @@
 import { Static, Type } from "@sinclair/typebox";
-
-export const UserParams = Type.Object({
-  userId: Type.String({ format: "uuid" }),
-});
+import { RoleSchema, UuidSchema } from "../../shared/api/schemas";
 
 export const GroupParams = Type.Object({
-  userId: Type.String({ format: "uuid" }),
-  groupId: Type.String({ format: "uuid" }),
-});
-
-export const ListGroupsQuery = Type.Object({
-  role: Type.String(),
-});
-
-export const GetGroupQuery = Type.Object({
-  role: Type.Optional(Type.String()),
+  groupId: UuidSchema,
 });
 
 export const JoinGroupBody = Type.Object({
@@ -32,15 +20,45 @@ export const UpdateGroupBody = Type.Object({
 });
 
 export const MemberParams = Type.Object({
-  userId: Type.String({ format: "uuid" }),
-  groupId: Type.String({ format: "uuid" }),
-  memberId: Type.String({ format: "uuid" }),
+  groupId: UuidSchema,
+  memberId: UuidSchema,
 });
 
-export type UserParams = Static<typeof UserParams>;
+const groupListProperties = {
+  id: UuidSchema,
+  name: Type.String(),
+  code: Type.String(),
+  // Автора могли видалити — тоді замість порожнього об'єкта йде null.
+  author: Type.Union([
+    Type.Object({
+      name: Type.String(),
+      surname: Type.String(),
+    }),
+    Type.Null(),
+  ]),
+  membersCount: Type.Integer({ minimum: 0 }),
+};
+
+export const GroupListResponse = Type.Array(Type.Object(groupListProperties));
+
+export const GroupDetailsResponse = Type.Object({
+  ...groupListProperties,
+  description: Type.Union([Type.String(), Type.Null()]),
+});
+
+export const GroupMembersResponse = Type.Array(
+  Type.Object({
+    id: UuidSchema,
+    name: Type.String(),
+    surname: Type.String(),
+    role: RoleSchema,
+  }),
+);
+
+export type GroupListResponse = Static<typeof GroupListResponse>;
+export type GroupDetailsResponse = Static<typeof GroupDetailsResponse>;
+export type GroupMembersResponse = Static<typeof GroupMembersResponse>;
 export type GroupParams = Static<typeof GroupParams>;
-export type ListGroupsQuery = Static<typeof ListGroupsQuery>;
-export type GetGroupQuery = Static<typeof GetGroupQuery>;
 export type JoinGroupBody = Static<typeof JoinGroupBody>;
 export type CreateGroupBody = Static<typeof CreateGroupBody>;
 export type UpdateGroupBody = Static<typeof UpdateGroupBody>;

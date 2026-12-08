@@ -35,6 +35,12 @@ jobs:
       - name: Validate Prisma schema
         run: npx prisma validate
 
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
       - name: Check module boundaries
         run: npm run check:boundaries
 
@@ -47,8 +53,8 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Audit dependencies
-        run: npm audit
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
 
   deploy:
     name: Deploy to Render

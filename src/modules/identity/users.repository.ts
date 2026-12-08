@@ -28,6 +28,18 @@ export class UsersRepository {
     return this.db.users.findUnique({ where: { email } });
   }
 
+  findById(id: string): Promise<UserRecord | null> {
+    return this.db.users.findUnique({ where: { id } });
+  }
+
+  /** Лише id: використовується для перевірки «email вже зайнятий». */
+  findIdByEmail(email: string): Promise<{ id: string } | null> {
+    return this.db.users.findUnique({
+      where: { email },
+      select: { id: true },
+    });
+  }
+
   findSummaryById(id: string): Promise<UserSummary | null> {
     return this.db.users.findUnique({
       where: { id },

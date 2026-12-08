@@ -1,8 +1,5 @@
 import type { DbClient } from "../../shared";
-import type {
-  SportsmanData,
-  SportsmanProfileRecord,
-} from "./members.types";
+import type { SportsmanData, SportsmanProfileRecord } from "./members.types";
 
 export class SportsmenRepository {
   constructor(private readonly db: DbClient) {}
@@ -20,6 +17,26 @@ export class SportsmenRepository {
       where: { user_id: userId },
       update: data,
       create: { user_id: userId, ...data },
+    });
+  }
+
+  /** Ідемпотентне призначення: повторний запит нічого не змінює. */
+  async assignCoach(sportsmanId: string, coachId: string): Promise<void> {
+    await this.db.coach_sportsman.upsert({
+      where: {
+        coach_id_sportsman_id: {
+          coach_id: coachId,
+          sportsman_id: sportsmanId,
+        },
+      },
+      update: {},
+      create: { coach_id: coachId, sportsman_id: sportsmanId },
+    });
+  }
+
+  async unassignCoach(sportsmanId: string, coachId: string): Promise<void> {
+    await this.db.coach_sportsman.deleteMany({
+      where: { coach_id: coachId, sportsman_id: sportsmanId },
     });
   }
 
@@ -43,9 +60,9 @@ export class SportsmenRepository {
         status: true,
         city_id: true,
         club_id: true,
+        // Усі тренери спортсмена, а не лише перший.
         coach_sportsman: {
           select: { coach_id: true },
-          take: 1,
         },
       },
     });

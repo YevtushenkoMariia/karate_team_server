@@ -2,7 +2,7 @@ import type {
   gender_type,
   karate_level_type,
   sportsman_role_type,
-} from "../../../generated/prisma/client";
+} from "../../generated/prisma/client";
 import type { Place } from "../locations";
 
 export type SportsmanData = {
@@ -69,10 +69,9 @@ export type SportsmanProfileDto = ProfileIdentityDto & {
   city: Place | null;
   club: Place | null;
   status: sportsman_role_type | null;
-  coach: CoachSummaryDto | null;
+  /** Спортсмен може мати кількох тренерів. */
+  coaches: CoachSummaryDto[];
 };
 
 export type MemberProfileDto =
-  | AdminProfileDto
-  | CoachProfileDto
-  | SportsmanProfileDto;
+  AdminProfileDto | CoachProfileDto | SportsmanProfileDto;

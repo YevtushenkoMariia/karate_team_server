@@ -1,4 +1,4 @@
-import type { role_type } from "../../../generated/prisma/client";
+import type { role_type } from "../../generated/prisma/client";
 
 export type GroupIdDto = {
   id: string;
@@ -29,15 +29,16 @@ export type UpdateGroupData = {
 };
 
 export type GroupAuthorDto = {
-  name: string | undefined;
-  surname: string | undefined;
+  name: string;
+  surname: string;
 };
 
 export type GroupListDto = {
   id: string;
   name: string;
   code: string;
-  author: GroupAuthorDto;
+  /** null, якщо автора видалили: порожній об'єкт клієнту нічого не каже. */
+  author: GroupAuthorDto | null;
   membersCount: number;
 };
 

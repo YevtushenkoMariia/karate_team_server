@@ -1,8 +1,21 @@
+import { Type } from "@sinclair/typebox";
+import { Value } from "@sinclair/typebox/value";
 import { FastifyInstance, FastifyRequest } from "fastify";
 import fp from "fastify-plugin";
 import * as jwt from "jsonwebtoken";
-import { role_type } from "../../../generated/prisma/client";
+import { role_type } from "../../generated/prisma/client";
 import { ForbiddenError, UnauthorizedError } from "../errors";
+
+/**
+ * Payload токена після verify — це `any`, тому перевіряємо його
+ * схемою: інакше токен із чужою структурою (або з роллю, якої немає)
+ * пройшов би далі в код як валідний користувач.
+ */
+const JwtUserSchema = Type.Object({
+  id: Type.String({ minLength: 1 }),
+  email: Type.String({ minLength: 1 }),
+  role: Type.Enum(role_type),
+});
 
 export type JwtUser = {
   id: string;
@@ -16,7 +29,11 @@ declare module "fastify" {
   }
 
   interface FastifyRequest {
-    user: JwtUser;
+    /**
+     * Заповнюється лише хуком authenticate, тому на публічних роутах
+     * його немає. У захищених обробниках беріть через requireUser().
+     */
+    user?: JwtUser;
   }
 }
 
@@ -35,12 +52,32 @@ async function authPlugin(
     }
 
     const token = header.slice("Bearer ".length);
+    let payload: unknown;
+
     try {
-      request.user = jwt.verify(token, options.jwtSecret) as JwtUser;
+      payload = jwt.verify(token, options.jwtSecret);
     } catch {
       throw new UnauthorizedError("Invalid or expired token");
     }
+
+    if (!Value.Check(JwtUserSchema, payload)) {
+      throw new UnauthorizedError("Invalid token payload");
+    }
+
+    request.user = payload;
   });
+}
+
+/**
+ * Користувач захищеного роуту. Якщо роут забули провести через
+ * fastify.authenticate, це 401, а не падіння на undefined.
+ */
+export function requireUser(request: FastifyRequest): JwtUser {
+  if (!request.user) {
+    throw new UnauthorizedError();
+  }
+
+  return request.user;
 }
 
 export function authorize(...roles: role_type[]) {
@@ -51,21 +88,6 @@ export function authorize(...roles: role_type[]) {
 
     if (!roles.includes(request.user.role)) {
       throw new ForbiddenError();
-    }
-  };
-}
-
-// Allows the request only when the user id in the route params is the
-// caller's own id (admins may act on behalf of anyone).
-export function requireSelf(paramName: string) {
-  return async (request: FastifyRequest) => {
-    const params = request.params as Record<string, string | undefined>;
-
-    if (
-      request.user.role !== role_type.ADMIN &&
-      params[paramName] !== request.user.id
-    ) {
-      throw new ForbiddenError("You can only access your own resources");
     }
   };
 }
