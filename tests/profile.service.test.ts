@@ -104,9 +104,10 @@ describe("ProfileService.updateProfile locations", () => {
       {},
     );
 
-    expect(
-      { city_id: updates[0]?.city_id, club_id: updates[0]?.club_id },
-    ).toEqual({ city_id: "city-existing", club_id: "club-existing" });
+    expect({
+      city_id: updates[0]?.city_id,
+      club_id: updates[0]?.club_id,
+    }).toEqual({ city_id: "city-existing", club_id: "club-existing" });
     expect(createdCities).toEqual([]);
     expect(createdClubs).toEqual([]);
   });
@@ -122,9 +123,10 @@ describe("ProfileService.updateProfile locations", () => {
       body,
     );
 
-    expect(
-      { city_id: updates[0]?.city_id, club_id: updates[0]?.club_id },
-    ).toEqual({ city_id: null, club_id: null });
+    expect({
+      city_id: updates[0]?.city_id,
+      club_id: updates[0]?.club_id,
+    }).toEqual({ city_id: null, club_id: null });
   });
 
   it("uses the current city when updating only the club", async () => {
@@ -135,9 +137,10 @@ describe("ProfileService.updateProfile locations", () => {
       { club: "New club" },
     );
 
-    expect(
-      { city_id: updates[0]?.city_id, club_id: updates[0]?.club_id },
-    ).toEqual({ city_id: "city-existing", club_id: "club-created" });
+    expect({
+      city_id: updates[0]?.city_id,
+      club_id: updates[0]?.club_id,
+    }).toEqual({ city_id: "city-existing", club_id: "club-created" });
     expect(createdCities).toEqual([]);
     expect(createdClubs).toEqual([
       { name: "New club", cityId: "city-existing" },
@@ -163,14 +166,18 @@ describe("ProfileService.updateProfile birth_date", () => {
     );
 
     expect(
-      userUpdates.map((update) => update.birth_date?.toISOString().slice(0, 10)),
+      userUpdates.map((update) =>
+        update.birth_date?.toISOString().slice(0, 10),
+      ),
     ).toEqual([today, earliestDate]);
   });
 
   describe("UpdateProfileBody gender", () => {
     it("accepts only declared gender enum values", () => {
       expect(Value.Check(UpdateProfileBody, { gender: "FEMALE" })).toBe(true);
-      expect(Value.Check(UpdateProfileBody, { gender: "UNLISTED" })).toBe(false);
+      expect(Value.Check(UpdateProfileBody, { gender: "UNLISTED" })).toBe(
+        false,
+      );
     });
   });
 

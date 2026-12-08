@@ -50,7 +50,7 @@ export function createMembersModule(deps: Deps): AppModule {
         coaches: new CoachesRepository(tx),
       }),
     );
-    
+
   const profileService = new ProfileService(
     rootUnitOfWork,
     runProfileTransaction,

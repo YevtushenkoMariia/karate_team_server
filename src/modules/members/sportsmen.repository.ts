@@ -1,8 +1,5 @@
 import type { DbClient } from "../../shared";
-import type {
-  SportsmanData,
-  SportsmanProfileRecord,
-} from "./members.types";
+import type { SportsmanData, SportsmanProfileRecord } from "./members.types";
 
 export class SportsmenRepository {
   constructor(private readonly db: DbClient) {}

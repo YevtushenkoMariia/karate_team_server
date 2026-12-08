@@ -36,7 +36,11 @@ export function errorHandler(
     // Порушення зовнішнього ключа: або посилання на неіснуючий запис,
     // або спроба видалити запис, на який ще посилаються.
     if (error.code === "P2003") {
-      return send(reply, 409, "Related resource does not exist or is still in use");
+      return send(
+        reply,
+        409,
+        "Related resource does not exist or is still in use",
+      );
     }
     // Значення не вміщується в колонку (VarChar(60) тощо).
     if (error.code === "P2000") {

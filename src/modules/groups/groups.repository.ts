@@ -59,10 +59,7 @@ export class GroupsRepository {
     });
   }
 
-  update(
-    groupId: string,
-    data: UpdateGroupData,
-  ): Promise<GroupRecordDto> {
+  update(groupId: string, data: UpdateGroupData): Promise<GroupRecordDto> {
     return this.db.groups.update({
       where: { id: groupId },
       data,

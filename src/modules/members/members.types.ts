@@ -73,6 +73,4 @@ export type SportsmanProfileDto = ProfileIdentityDto & {
 };
 
 export type MemberProfileDto =
-  | AdminProfileDto
-  | CoachProfileDto
-  | SportsmanProfileDto;
+  AdminProfileDto | CoachProfileDto | SportsmanProfileDto;

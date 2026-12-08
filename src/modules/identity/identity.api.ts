@@ -18,8 +18,7 @@ export interface IdentityApi {
 
 export function createIdentityApi(users: UsersRepository): IdentityApi {
   return {
-    withTransaction: (tx) =>
-      createIdentityApi(new UsersRepository(tx)),
+    withTransaction: (tx) => createIdentityApi(new UsersRepository(tx)),
     findUserById: (id) => users.findSummaryById(id),
 
     async findUsersByIds(ids) {

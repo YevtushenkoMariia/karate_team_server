@@ -25,15 +25,15 @@ src/
 
 Inside a module:
 
-| File                  | Responsibility                                          |
-|-----------------------|---------------------------------------------------------|
-| `index.ts`            | **Public API** — the only file other modules may import |
-| `<m>.module.ts`       | Builds the module from its dependencies, declares routes |
-| `<m>.api.ts`          | Interface exposed to other modules (facade)             |
-| `*.controller.ts`     | HTTP in/out only                                        |
-| `*.service.ts`        | Use cases / business rules                              |
-| `*.repository.ts`     | Data access to the module's **own** tables              |
-| `*.schemas.ts`        | TypeBox request schemas (validation + OpenAPI)          |
+| File              | Responsibility                                           |
+| ----------------- | -------------------------------------------------------- |
+| `index.ts`        | **Public API** — the only file other modules may import  |
+| `<m>.module.ts`   | Builds the module from its dependencies, declares routes |
+| `<m>.api.ts`      | Interface exposed to other modules (facade)              |
+| `*.controller.ts` | HTTP in/out only                                         |
+| `*.service.ts`    | Use cases / business rules                               |
+| `*.repository.ts` | Data access to the module's **own** tables               |
+| `*.schemas.ts`    | TypeBox request schemas (validation + OpenAPI)           |
 
 ## Rules
 

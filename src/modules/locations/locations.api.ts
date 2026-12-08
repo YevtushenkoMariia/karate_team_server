@@ -15,13 +15,15 @@ export interface LocationsApi {
   findOrCreateClub(name: string, cityId: string | null): Promise<string>;
 }
 
-export function createLocationsApi(repository: LocationsRepository): LocationsApi {
+export function createLocationsApi(
+  repository: LocationsRepository,
+): LocationsApi {
   return {
-    withTransaction: (tx) =>
-      createLocationsApi(new LocationsRepository(tx)),
+    withTransaction: (tx) => createLocationsApi(new LocationsRepository(tx)),
     findCityById: (id) => repository.findCityById(id),
     findClubById: (id) => repository.findClubById(id),
     findOrCreateCity: (name) => repository.findOrCreateCity(name),
-    findOrCreateClub: (name, cityId) => repository.findOrCreateClub(name, cityId),
+    findOrCreateClub: (name, cityId) =>
+      repository.findOrCreateClub(name, cityId),
   };
 }

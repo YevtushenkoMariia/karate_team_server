@@ -16,7 +16,10 @@ export class GroupsController {
   constructor(private readonly service: GroupsService) {}
 
   getUserGroups = async (
-    request: FastifyRequest<{ Params: UserParams; Querystring: ListGroupsQuery }>,
+    request: FastifyRequest<{
+      Params: UserParams;
+      Querystring: ListGroupsQuery;
+    }>,
     reply: FastifyReply,
   ) => {
     const { userId } = request.params;
@@ -26,7 +29,10 @@ export class GroupsController {
   };
 
   getGroup = async (
-    request: FastifyRequest<{ Params: GroupParams; Querystring: GetGroupQuery }>,
+    request: FastifyRequest<{
+      Params: GroupParams;
+      Querystring: GetGroupQuery;
+    }>,
     reply: FastifyReply,
   ) => {
     const { userId, groupId } = request.params;

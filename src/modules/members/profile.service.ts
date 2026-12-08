@@ -52,7 +52,9 @@ function parseBirthDate(value?: string): Date | undefined {
     Number.isNaN(date.getTime()) ||
     date.toISOString().slice(0, 10) !== value
   ) {
-    throw new BadRequestError("birth_date must be a valid date in YYYY-MM-DD format");
+    throw new BadRequestError(
+      "birth_date must be a valid date in YYYY-MM-DD format",
+    );
   }
 
   const today = new Date().toISOString().slice(0, 10);
@@ -147,7 +149,9 @@ export class ProfileService {
         const ownerId = await identity.findUserIdByEmail(body.email);
 
         if (ownerId && ownerId !== user.id) {
-          throw new ConflictError("This email is already used by another account");
+          throw new ConflictError(
+            "This email is already used by another account",
+          );
         }
       }
 
@@ -227,7 +231,11 @@ export class ProfileService {
         ...base,
         role: "COACH",
         karate_level: coach?.karate_level ?? null,
-        ...(await this.resolvePlaces(coach?.city_id, coach?.club_id, unitOfWork)),
+        ...(await this.resolvePlaces(
+          coach?.city_id,
+          coach?.club_id,
+          unitOfWork,
+        )),
         position: coach?.position ?? null,
         specialization: coach?.specialization ?? null,
       };

@@ -34,7 +34,10 @@ export class EventBus {
         await handler(payload);
       } catch (error) {
         // A failing subscriber must not break the publisher's use case.
-        this.logger.error({ err: error, event: event.name }, "Event handler failed");
+        this.logger.error(
+          { err: error, event: event.name },
+          "Event handler failed",
+        );
       }
     }
   }

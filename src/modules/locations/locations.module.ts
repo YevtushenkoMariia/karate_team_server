@@ -10,7 +10,9 @@ type Deps = {
   db: Db;
 };
 
-export function createLocationsModule({ db }: Deps): AppModule & { api: LocationsApi } {
+export function createLocationsModule({
+  db,
+}: Deps): AppModule & { api: LocationsApi } {
   const repository = new LocationsRepository(db);
   const controller = new LocationsController(repository);
 

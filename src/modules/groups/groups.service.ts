@@ -30,7 +30,9 @@ export class GroupsService {
     await this.assertUser(userId, role);
 
     const groups = await this.groups.findGroupsOfUser(userId);
-    const authors = await this.findAuthors(groups.map((group) => group.author_id));
+    const authors = await this.findAuthors(
+      groups.map((group) => group.author_id),
+    );
 
     return groups.map((group) => ({
       id: group.id,
@@ -167,9 +169,7 @@ export class GroupsService {
     await this.groups.removeMember(memberId, groupId);
   }
 
-  private async getGroupDetails(
-    groupId: string,
-  ): Promise<GroupDetailsDto> {
+  private async getGroupDetails(groupId: string): Promise<GroupDetailsDto> {
     const group = await this.groups.findById(groupId);
     if (!group) {
       throw new NotFoundError("Group not found");
@@ -248,7 +248,9 @@ export class GroupsService {
   private async findAuthors(
     authorIds: (string | null)[],
   ): Promise<Map<string, UserSummary>> {
-    const ids = [...new Set(authorIds.filter((id): id is string => id !== null))];
+    const ids = [
+      ...new Set(authorIds.filter((id): id is string => id !== null)),
+    ];
     const authors = await this.identity.findUsersByIds(ids);
 
     return new Map(authors.map((author) => [author.id, author]));

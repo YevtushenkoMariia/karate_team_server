@@ -1,10 +1,7 @@
 import bcrypt from "bcryptjs";
 import * as jwt from "jsonwebtoken";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  role_type,
-  user_status_type,
-} from "../generated/prisma/client";
+import { role_type, user_status_type } from "../generated/prisma/client";
 import { AuthService } from "../src/modules/identity/auth.service";
 import { RegisterBody } from "../src/modules/identity/auth.schemas";
 import { UserRegistered } from "../src/modules/identity/identity.events";
@@ -92,7 +89,9 @@ describe("AuthService", () => {
     if (!storedPassword) {
       throw new Error("User was created without a password hash");
     }
-    expect(await bcrypt.compare(registration.password, storedPassword)).toBe(true);
+    expect(await bcrypt.compare(registration.password, storedPassword)).toBe(
+      true,
+    );
     expect(result.user).not.toHaveProperty("password");
     expect(jwt.verify(result.token, secret)).toMatchObject({
       id: result.user.id,
@@ -118,7 +117,10 @@ describe("AuthService", () => {
     const { service } = createService();
 
     await expect(
-      service.login({ email: registration.email, password: registration.password }),
+      service.login({
+        email: registration.email,
+        password: registration.password,
+      }),
     ).rejects.toBeInstanceOf(UnauthorizedError);
   });
 

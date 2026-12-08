@@ -11,20 +11,20 @@ not duplicated).
 
 ## List
 
-| Table | Constraint | Rule |
-| --- | --- | --- |
-| `championships` | `championships_dates_check` | `end_date >= start_date` (when both dates are set) |
-| `health_reports` | `health_reports_dates_check` | `end_date >= start_date` |
-| `health_reports` | `health_reports_physical_grade_check` | physical state grade within 0–10 |
-| `health_reports` | `health_reports_emotional_grade_check` | emotional state grade within 0–10 |
-| `training_plan_groups` | `training_plan_groups_dates_check` | `end_date >= start_date` |
-| `training_plan_users` | `training_plan_users_dates_check` | `end_date >= start_date` |
-| `achievements` | `achievements_place_check` | `place > 0` |
-| `training_tasks` | `training_tasks_order_check` | `task_order > 0` |
-| `training_tasks` | `training_tasks_duration_check` | `duration_minutes > 0` |
-| `training_tasks` | `training_tasks_repeat_check` | `repeat_number >= 0` |
-| `training_tasks` | `training_tasks_sets_check` | `sets_number >= 0` |
-| `users` | `users_email_format_check` | email contains `@` (full validation is done by the request schema) |
+| Table                  | Constraint                             | Rule                                                               |
+| ---------------------- | -------------------------------------- | ------------------------------------------------------------------ |
+| `championships`        | `championships_dates_check`            | `end_date >= start_date` (when both dates are set)                 |
+| `health_reports`       | `health_reports_dates_check`           | `end_date >= start_date`                                           |
+| `health_reports`       | `health_reports_physical_grade_check`  | physical state grade within 0–10                                   |
+| `health_reports`       | `health_reports_emotional_grade_check` | emotional state grade within 0–10                                  |
+| `training_plan_groups` | `training_plan_groups_dates_check`     | `end_date >= start_date`                                           |
+| `training_plan_users`  | `training_plan_users_dates_check`      | `end_date >= start_date`                                           |
+| `achievements`         | `achievements_place_check`             | `place > 0`                                                        |
+| `training_tasks`       | `training_tasks_order_check`           | `task_order > 0`                                                   |
+| `training_tasks`       | `training_tasks_duration_check`        | `duration_minutes > 0`                                             |
+| `training_tasks`       | `training_tasks_repeat_check`          | `repeat_number >= 0`                                               |
+| `training_tasks`       | `training_tasks_sets_check`            | `sets_number >= 0`                                                 |
+| `users`                | `users_email_format_check`             | email contains `@` (full validation is done by the request schema) |
 
 The bounds are deliberately no narrower than what the existing database
 may hold: a constraint should reject clearly invalid data without

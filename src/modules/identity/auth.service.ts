@@ -94,7 +94,11 @@ export class AuthService {
   }
 
   private signToken(user: Pick<UserRecord, "id" | "email" | "role">): string {
-    const payload: JwtUser = { id: user.id, email: user.email, role: user.role };
+    const payload: JwtUser = {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+    };
 
     return jwt.sign(payload, this.tokenOptions.secret, {
       expiresIn: this.tokenOptions.expiresIn as jwt.SignOptions["expiresIn"],

@@ -1,7 +1,4 @@
-import {
-  gender_type,
-  role_type,
-} from "../../generated/prisma/client";
+import { gender_type, role_type } from "../../generated/prisma/client";
 import type { Db } from "../../src/shared";
 
 type TestUser = {
@@ -82,7 +79,11 @@ export function createTestDb(): Db {
     $transaction: async <T>(operation: (transaction: Db) => Promise<T>) =>
       operation(db),
     users: {
-      findUnique: async ({ where }: { where: { id?: string; email?: string } }) =>
+      findUnique: async ({
+        where,
+      }: {
+        where: { id?: string; email?: string };
+      }) =>
         [...usersById.values()].find(
           (user) =>
             (where.id !== undefined && user.id === where.id) ||
@@ -165,7 +166,9 @@ export function createTestDb(): Db {
       }) =>
         [...groupsById.values()]
           .filter((group) =>
-            memberships.has(membershipKey(where.users_groups.some.user_id, group.id)),
+            memberships.has(
+              membershipKey(where.users_groups.some.user_id, group.id),
+            ),
           )
           .map(withMemberCount),
       findUnique: async ({

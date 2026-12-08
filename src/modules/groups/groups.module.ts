@@ -27,7 +27,10 @@ type Deps = {
 };
 
 export function createGroupsModule(deps: Deps): AppModule {
-  const service = new GroupsService(new GroupsRepository(deps.db), deps.identity);
+  const service = new GroupsService(
+    new GroupsRepository(deps.db),
+    deps.identity,
+  );
   const controller = new GroupsController(service);
 
   return {

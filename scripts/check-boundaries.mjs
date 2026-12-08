@@ -22,7 +22,11 @@ const TABLE_OWNERS = {
 function listFiles(dir) {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    return statSync(path).isDirectory() ? listFiles(path) : path.endsWith(".ts") ? [path] : [];
+    return statSync(path).isDirectory()
+      ? listFiles(path)
+      : path.endsWith(".ts")
+        ? [path]
+        : [];
   });
 }
 
@@ -47,7 +51,9 @@ for (const file of listFiles(srcDir)) {
     const targetModule = moduleOf(target);
 
     if (file.startsWith(sharedDir) && targetModule) {
-      errors.push(`${where}: shared code must not import from modules ("${specifier}")`);
+      errors.push(
+        `${where}: shared code must not import from modules ("${specifier}")`,
+      );
     }
 
     if (targetModule && fileModule && targetModule !== fileModule) {

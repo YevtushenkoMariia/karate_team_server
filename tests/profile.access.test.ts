@@ -58,9 +58,7 @@ function createService(
       coach_sportsman: [],
     }),
     isCoachOfSportsman: async (coachId: string, sportsmanId: string) =>
-      isAssignedCoach &&
-      coachId === requester.id &&
-      sportsmanId === member.id,
+      isAssignedCoach && coachId === requester.id && sportsmanId === member.id,
     upsert: async (_userId: string, _data: SportsmanData) => {},
   };
   const coaches = {

@@ -14,7 +14,9 @@ type Deps = {
   jwtExpiresIn: string;
 };
 
-export function createIdentityModule(deps: Deps): AppModule & { api: IdentityApi } {
+export function createIdentityModule(
+  deps: Deps,
+): AppModule & { api: IdentityApi } {
   const users = new UsersRepository(deps.db);
   const authService = new AuthService(users, deps.events, {
     secret: deps.jwtSecret,
