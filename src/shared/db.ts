@@ -1,6 +1,6 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../../generated/prisma/client";
-import { Prisma } from "../../generated/prisma/client";
+import { PrismaClient } from "../generated/prisma/client";
+import { Prisma } from "../generated/prisma/client";
 
 export type Db = PrismaClient;
 export type DbClient = Db | Prisma.TransactionClient;

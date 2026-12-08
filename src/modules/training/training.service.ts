@@ -1,4 +1,4 @@
-import { role_type, task_status_type } from "../../../generated/prisma/client";
+import { role_type, task_status_type } from "../../generated/prisma/client";
 import {
   BadRequestError,
   ForbiddenError,

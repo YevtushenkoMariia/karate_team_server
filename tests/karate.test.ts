@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { karate_level_type } from "../generated/prisma/client";
+import { karate_level_type } from "../src/generated/prisma/client";
 import { toKarateLevel } from "../src/modules/members/karate";
 
 describe("toKarateLevel", () => {

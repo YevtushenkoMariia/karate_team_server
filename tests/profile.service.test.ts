@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Value } from "@sinclair/typebox/value";
-import { role_type } from "../generated/prisma/client";
+import { role_type } from "../src/generated/prisma/client";
 import type {
   IdentityApi,
   UpdateUserData,

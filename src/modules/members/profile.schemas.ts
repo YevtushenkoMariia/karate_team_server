@@ -3,7 +3,7 @@ import {
   gender_type,
   karate_level_type,
   sportsman_role_type,
-} from "../../../generated/prisma/client";
+} from "../../generated/prisma/client";
 
 import { PlaceSchema, UuidSchema } from "../../shared/api/schemas";
 

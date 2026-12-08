@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { role_type, task_status_type } from "../generated/prisma/client";
+import { role_type, task_status_type } from "../src/generated/prisma/client";
 import type { IdentityApi, UserSummary } from "../src/modules/identity";
 import { TrainingService } from "../src/modules/training/training.service";
 import type {

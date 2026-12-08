@@ -1,6 +1,6 @@
 import { Type } from "@sinclair/typebox";
 
-import { role_type } from "../../../generated/prisma/client";
+import { role_type } from "../../generated/prisma/client";
 import { authorize, type AppModule, type Db } from "../../shared";
 import { MODULE_PREFIXES } from "../../shared/api/endpoints";
 import { ERROR_RESPONSES, PaginationQuery } from "../../shared/api/schemas";

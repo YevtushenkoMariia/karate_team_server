@@ -2,7 +2,7 @@ import type {
   gender_type,
   role_type,
   user_status_type,
-} from "../../../generated/prisma/client";
+} from "../../generated/prisma/client";
 
 export type UserSummary = {
   id: string;

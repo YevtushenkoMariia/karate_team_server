@@ -1,5 +1,5 @@
 import { defineEvent } from "../../shared";
-import type { role_type } from "../../../generated/prisma/client";
+import type { role_type } from "../../generated/prisma/client";
 
 export const UserRegistered = defineEvent<{
   userId: string;

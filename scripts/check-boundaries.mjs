@@ -27,7 +27,15 @@ const TABLE_OWNERS = {
   ],
 };
 
+// Згенерований Prisma-клієнт лежить у src/generated: це не наш код,
+// межі модулів до нього не застосовуються.
+const GENERATED_DIR = join(srcDir, "generated");
+
 function listFiles(dir) {
+  if (dir === GENERATED_DIR) {
+    return [];
+  }
+
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     return statSync(path).isDirectory()

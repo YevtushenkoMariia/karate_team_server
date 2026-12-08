@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { role_type } from "../../../generated/prisma/client";
+import { role_type } from "../../generated/prisma/client";
 import {
   BadRequestError,
   ConflictError,

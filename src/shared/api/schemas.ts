@@ -1,5 +1,5 @@
 import { Static, Type } from "@sinclair/typebox";
-import { role_type } from "../../../generated/prisma/client";
+import { role_type } from "../../generated/prisma/client";
 
 /**
  * Спільні схеми, щоб перелік ролей не дублювався рядковими літералами

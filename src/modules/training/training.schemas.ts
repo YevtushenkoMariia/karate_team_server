@@ -1,9 +1,6 @@
 import { Static, Type } from "@sinclair/typebox";
 
-import {
-  task_status_type,
-  week_day_type,
-} from "../../../generated/prisma/client";
+import { task_status_type, week_day_type } from "../../generated/prisma/client";
 import { UuidSchema } from "../../shared/api/schemas";
 
 export const PlanParams = Type.Object({

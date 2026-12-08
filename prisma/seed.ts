@@ -2,7 +2,7 @@ import "dotenv/config";
 
 import bcrypt from "bcryptjs";
 
-import { role_type, user_status_type } from "../generated/prisma/client";
+import { role_type, user_status_type } from "../src/generated/prisma/client";
 import { createDb } from "../src/shared/db";
 import { logger } from "../src/shared/logger";
 

@@ -3,7 +3,7 @@ import { Value } from "@sinclair/typebox/value";
 import { FastifyInstance, FastifyRequest } from "fastify";
 import fp from "fastify-plugin";
 import * as jwt from "jsonwebtoken";
-import { role_type } from "../../../generated/prisma/client";
+import { role_type } from "../../generated/prisma/client";
 import { ForbiddenError, UnauthorizedError } from "../errors";
 
 /**

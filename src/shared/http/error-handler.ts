@@ -1,6 +1,6 @@
 import { STATUS_CODES } from "node:http";
 import { FastifyError, FastifyReply, FastifyRequest } from "fastify";
-import { Prisma } from "../../../generated/prisma/client";
+import { Prisma } from "../../generated/prisma/client";
 import { AppError } from "../errors";
 
 function send(reply: FastifyReply, statusCode: number, message: string) {

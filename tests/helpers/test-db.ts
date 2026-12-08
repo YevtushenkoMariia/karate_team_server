@@ -1,4 +1,4 @@
-import { gender_type, role_type } from "../../generated/prisma/client";
+import { gender_type, role_type } from "../../src/generated/prisma/client";
 import type { Db } from "../../src/shared";
 
 type TestUser = {

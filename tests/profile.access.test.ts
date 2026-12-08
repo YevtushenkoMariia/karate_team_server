@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { role_type } from "../generated/prisma/client";
+import { role_type } from "../src/generated/prisma/client";
 import type { IdentityApi, UserSummary } from "../src/modules/identity";
 import type { LocationsApi } from "../src/modules/locations";
 import { BadRequestError, ForbiddenError } from "../src/shared";

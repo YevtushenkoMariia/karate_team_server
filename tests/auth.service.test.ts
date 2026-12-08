@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import * as jwt from "jsonwebtoken";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { role_type, user_status_type } from "../generated/prisma/client";
+import { role_type, user_status_type } from "../src/generated/prisma/client";
 import { AuthService } from "../src/modules/identity/auth.service";
 import { RegisterBody } from "../src/modules/identity/auth.schemas";
 import { UserRegistered } from "../src/modules/identity/identity.events";

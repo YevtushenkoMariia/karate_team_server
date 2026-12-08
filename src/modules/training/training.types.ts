@@ -1,7 +1,7 @@
 import type {
   task_status_type,
   week_day_type,
-} from "../../../generated/prisma/client";
+} from "../../generated/prisma/client";
 
 export type TrainingPlanDto = {
   id: string;

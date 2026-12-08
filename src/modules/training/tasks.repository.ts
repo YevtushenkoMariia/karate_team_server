@@ -1,4 +1,4 @@
-import { task_status_type } from "../../../generated/prisma/client";
+import { task_status_type } from "../../generated/prisma/client";
 import type { DbClient } from "../../shared";
 
 import type {

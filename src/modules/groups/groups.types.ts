@@ -1,4 +1,4 @@
-import type { role_type } from "../../../generated/prisma/client";
+import type { role_type } from "../../generated/prisma/client";
 
 export type GroupIdDto = {
   id: string;

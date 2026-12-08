@@ -1,4 +1,4 @@
-import { role_type } from "../../../generated/prisma/client";
+import { role_type } from "../../generated/prisma/client";
 import {
   authorize,
   runInTransaction,

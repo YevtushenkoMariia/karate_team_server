@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import * as jwt from "jsonwebtoken";
-import { user_status_type } from "../../../generated/prisma/client";
+import { user_status_type } from "../../generated/prisma/client";
 import {
   BadRequestError,
   ConflictError,
