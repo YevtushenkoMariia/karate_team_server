@@ -1,5 +1,5 @@
 import type { DbClient } from "../../shared";
-import type { ClubLocation, Place, PlaceId } from "./locations.types";
+import type { Place, PlaceId } from "./locations.types";
 
 const placeSelect = { id: true, name: true } as const;
 
@@ -44,18 +44,17 @@ export class LocationsRepository {
     clubName: string,
     cityId: string | null,
   ): Promise<string> {
-    const existingClub: ClubLocation | null = await this.db.clubs.findFirst({
-      where: { name: { equals: clubName, mode: "insensitive" } },
-      select: { id: true, city_id: true },
+    // Клуб шукаємо в межах міста: однакові назви в різних містах —
+    // це різні клуби.
+    const existingClub: PlaceId | null = await this.db.clubs.findFirst({
+      where: {
+        name: { equals: clubName, mode: "insensitive" },
+        city_id: cityId,
+      },
+      select: { id: true },
     });
 
     if (existingClub) {
-      if (cityId !== null && existingClub.city_id == null) {
-        await this.db.clubs.update({
-          where: { id: existingClub.id },
-          data: { city_id: cityId },
-        });
-      }
       return existingClub.id;
     }
 
