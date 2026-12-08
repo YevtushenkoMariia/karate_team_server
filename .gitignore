@@ -6,3 +6,11 @@ node_modules
 
 # Build output
 /dist
+
+# Prisma-скіли для агентів (Claude Code, Cursor, Windsurf) — три копії
+# одного й того самого вендорного тексту, ~200 файлів. Джерела й хеші
+# лишаються в skills-lock.json, тому набір відтворюється тим самим
+# інструментом, яким був встановлений.
+.agents/
+.claude/
+.windsurf/
