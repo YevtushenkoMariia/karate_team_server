@@ -28,11 +28,14 @@ const groupListProperties = {
   id: UuidSchema,
   name: Type.String(),
   code: Type.String(),
-  // Автор може бути видалений — тоді імені немає.
-  author: Type.Object({
-    name: Type.Optional(Type.String()),
-    surname: Type.Optional(Type.String()),
-  }),
+  // Автора могли видалити — тоді замість порожнього об'єкта йде null.
+  author: Type.Union([
+    Type.Object({
+      name: Type.String(),
+      surname: Type.String(),
+    }),
+    Type.Null(),
+  ]),
   membersCount: Type.Integer({ minimum: 0 }),
 };
 

@@ -238,11 +238,17 @@ export class GroupsService {
     return new Map(authors.map((author) => [author.id, author]));
   }
 
+  /** Автора могло не стати: тоді група лишається, а автор — null. */
   private toAuthor(
     authors: Map<string, UserSummary>,
     authorId: string | null,
-  ): GroupAuthorDto {
+  ): GroupAuthorDto | null {
     const author = authorId ? authors.get(authorId) : undefined;
-    return { name: author?.name, surname: author?.surname };
+
+    if (!author) {
+      return null;
+    }
+
+    return { name: author.name, surname: author.surname };
   }
 }
