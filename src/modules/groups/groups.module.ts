@@ -3,7 +3,7 @@ import { Type } from "@sinclair/typebox";
 import { role_type } from "../../../generated/prisma/client";
 import { authorize, type AppModule, type Db } from "../../shared";
 import { MODULE_PREFIXES } from "../../shared/api/endpoints";
-import { ERROR_RESPONSES } from "../../shared/api/schemas";
+import { ERROR_RESPONSES, PaginationQuery } from "../../shared/api/schemas";
 import type { IdentityApi } from "../identity";
 
 import { GroupsController } from "./groups.controller";
@@ -47,6 +47,7 @@ export function createGroupsModule(deps: Deps): AppModule {
 
       fastify.get("/", {
         schema: {
+          querystring: PaginationQuery,
           security,
           response: { 200: GroupListResponse, ...ERROR_RESPONSES },
         },
@@ -87,6 +88,7 @@ export function createGroupsModule(deps: Deps): AppModule {
       fastify.get("/:groupId/members", {
         schema: {
           params: GroupParams,
+          querystring: PaginationQuery,
           security,
           response: { 200: GroupMembersResponse, ...ERROR_RESPONSES },
         },

@@ -1,4 +1,5 @@
 import type { DbClient } from "../../shared";
+import type { Page } from "../../shared/api/schemas";
 import type {
   CreateGroupData,
   GroupIdDto,
@@ -32,7 +33,7 @@ export class GroupsRepository {
     });
   }
 
-  findGroupsOfUser(userId: string): Promise<GroupListRecordDto[]> {
+  findGroupsOfUser(userId: string, page: Page): Promise<GroupListRecordDto[]> {
     return this.db.groups.findMany({
       where: { users_groups: { some: { user_id: userId } } },
       select: {
@@ -42,6 +43,10 @@ export class GroupsRepository {
         author_id: true,
         _count: { select: { users_groups: true } },
       },
+      // Стабільний порядок для пагінації.
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+      take: page.take,
+      skip: page.skip,
     });
   }
 
@@ -92,10 +97,13 @@ export class GroupsRepository {
     });
   }
 
-  async findMemberIds(groupId: string): Promise<string[]> {
+  async findMemberIds(groupId: string, page: Page): Promise<string[]> {
     const memberships = await this.db.users_groups.findMany({
       where: { group_id: groupId },
       select: { user_id: true },
+      orderBy: [{ created_at: "asc" }, { user_id: "asc" }],
+      take: page.take,
+      skip: page.skip,
     });
 
     return memberships.map((membership) => membership.user_id);

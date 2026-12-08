@@ -1,3 +1,4 @@
+import type { Page } from "../../shared/api/schemas";
 import { isUniqueViolation, type DbClient } from "../../shared";
 import type { Place, PlaceId } from "./locations.types";
 
@@ -6,12 +7,23 @@ const placeSelect = { id: true, name: true } as const;
 export class LocationsRepository {
   constructor(private readonly db: DbClient) {}
 
-  findAllCities(): Promise<Place[]> {
-    return this.db.cities.findMany({ select: placeSelect });
+  // Порядок за назвою робить пагінацію стабільною.
+  findAllCities(page: Page): Promise<Place[]> {
+    return this.db.cities.findMany({
+      select: placeSelect,
+      orderBy: { name: "asc" },
+      take: page.take,
+      skip: page.skip,
+    });
   }
 
-  findAllClubs(): Promise<Place[]> {
-    return this.db.clubs.findMany({ select: placeSelect });
+  findAllClubs(page: Page): Promise<Place[]> {
+    return this.db.clubs.findMany({
+      select: placeSelect,
+      orderBy: { name: "asc" },
+      take: page.take,
+      skip: page.skip,
+    });
   }
 
   findCityById(id: string): Promise<Place | null> {

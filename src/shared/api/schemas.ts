@@ -1,4 +1,4 @@
-import { Type } from "@sinclair/typebox";
+import { Static, Type } from "@sinclair/typebox";
 import { role_type } from "../../../generated/prisma/client";
 
 /**
@@ -41,3 +41,29 @@ export const PlaceSchema = Type.Object({
 });
 
 export const UuidSchema = Type.String({ format: "uuid" });
+
+/**
+ * Пагінація списків. limit обмежений сотнею, щоб відповідь не росла
+ * разом із базою; за замовчуванням повертаємо перші 50 записів.
+ */
+export const PaginationQuery = Type.Object({
+  limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100, default: 50 })),
+  offset: Type.Optional(Type.Integer({ minimum: 0, default: 0 })),
+});
+
+export type PaginationQuery = Static<typeof PaginationQuery>;
+
+export const DEFAULT_PAGE_SIZE = 50;
+
+export type Page = {
+  take: number;
+  skip: number;
+};
+
+/** Query-параметри → аргументи Prisma. */
+export function toPage(query: PaginationQuery = {}): Page {
+  return {
+    take: query.limit ?? DEFAULT_PAGE_SIZE,
+    skip: query.offset ?? 0,
+  };
+}

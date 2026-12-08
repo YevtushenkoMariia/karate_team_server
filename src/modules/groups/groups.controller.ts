@@ -1,6 +1,7 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 
 import { requireUser } from "../../shared";
+import { toPage, type PaginationQuery } from "../../shared/api/schemas";
 
 import { GroupsService } from "./groups.service";
 import {
@@ -18,9 +19,15 @@ import {
 export class GroupsController {
   constructor(private readonly service: GroupsService) {}
 
-  getUserGroups = async (request: FastifyRequest, reply: FastifyReply) => {
+  getUserGroups = async (
+    request: FastifyRequest<{ Querystring: PaginationQuery }>,
+    reply: FastifyReply,
+  ) => {
     return reply.send(
-      await this.service.getUserGroups(requireUser(request).id),
+      await this.service.getUserGroups(
+        requireUser(request).id,
+        toPage(request.query),
+      ),
     );
   };
 
@@ -49,13 +56,17 @@ export class GroupsController {
   };
 
   getGroupMembers = async (
-    request: FastifyRequest<{ Params: GroupParams }>,
+    request: FastifyRequest<{
+      Params: GroupParams;
+      Querystring: PaginationQuery;
+    }>,
     reply: FastifyReply,
   ) => {
     return reply.send(
       await this.service.getGroupMembers(
         requireUser(request).id,
         request.params.groupId,
+        toPage(request.query),
       ),
     );
   };

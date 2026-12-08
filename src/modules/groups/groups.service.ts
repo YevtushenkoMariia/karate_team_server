@@ -7,6 +7,8 @@ import {
   NotFoundError,
 } from "../../shared";
 import type { IdentityApi, UserSummary } from "../identity";
+import type { Page } from "../../shared/api/schemas";
+
 import { GroupsRepository } from "./groups.repository";
 import type { CreateGroupBody, UpdateGroupBody } from "./groups.schemas";
 import type {
@@ -23,10 +25,10 @@ export class GroupsService {
     private readonly identity: IdentityApi,
   ) {}
 
-  async getUserGroups(userId: string): Promise<GroupListDto[]> {
+  async getUserGroups(userId: string, page: Page): Promise<GroupListDto[]> {
     await this.assertUser(userId);
 
-    const groups = await this.groups.findGroupsOfUser(userId);
+    const groups = await this.groups.findGroupsOfUser(userId, page);
     const authors = await this.findAuthors(
       groups.map((group) => group.author_id),
     );
@@ -70,6 +72,7 @@ export class GroupsService {
   async getGroupMembers(
     userId: string,
     groupId: string,
+    page: Page,
   ): Promise<GroupMemberDto[]> {
     await this.assertUser(userId);
 
@@ -82,7 +85,7 @@ export class GroupsService {
     }
 
     const members = await this.identity.findUsersByIds(
-      await this.groups.findMemberIds(groupId),
+      await this.groups.findMemberIds(groupId, page),
     );
 
     return members.map(({ id, name, surname, role }) => ({
