@@ -1,0 +1,9 @@
+dist
+src/generated
+coverage
+node_modules
+package-lock.json
+prisma/migrations
+.agents
+.claude
+.windsurf

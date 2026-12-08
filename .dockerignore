@@ -1,0 +1,16 @@
+node_modules
+dist
+generated
+coverage
+.git
+.github
+.husky
+.agents
+.claude
+.windsurf
+tests
+docs
+*.md
+*.MD
+.env
+.env.*
